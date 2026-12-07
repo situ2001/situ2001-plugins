@@ -9,8 +9,7 @@
 `grep -rn` is fine (grep's -r is recursive) and is never blocked; rg is
 recursive by default, so prefer `rg -n` or `grep -rn`.
 """
-import json
-import sys
+from hook_runtime import HookRuntime
 
 SHELL_OP = set("|;&<>()")
 
@@ -26,19 +25,8 @@ def is_rg_token(tok: str) -> bool:
 
 
 def main() -> None:
-    try:
-        payload = json.load(sys.stdin)
-    except Exception:
-        print("{}")
-        return
-
-    tool_input = payload.get("tool_input") or {}
-    cmd = tool_input.get("command") or ""
-    if not cmd:
-        print("{}")
-        return
-
-    tokens = cmd.split()
+    hook = HookRuntime.read()
+    tokens = hook.command.split()
     reasons = []
 
     def strip_tok(tok: str) -> str:
@@ -47,7 +35,7 @@ def main() -> None:
 
     is_rg = any(strip_tok(t) == "rg" for t in tokens)
     if not is_rg:
-        print("{}")
+        hook.report_guard()
         return
 
     for i, tok in enumerate(tokens):
@@ -85,26 +73,9 @@ def main() -> None:
             continue
 
     if reasons:
-        msg = "Blocked ripgrep `-r` misuse:\n- " + "\n- ".join(reasons)
-        print(
-            json.dumps(
-                {
-                    "decision": "block",
-                    "reason": msg,
-                    "stopReason": msg,
-                    "systemMessage": msg,
-                    "hookSpecificOutput": {
-                        "hookEventName": "PreToolUse",
-                        "permissionDecision": "deny",
-                        "permissionDecisionReason": msg,
-                    },
-                },
-                ensure_ascii=False,
-            )
-        )
-        return
-
-    print("{}")
+        hook.report_guard("Blocked ripgrep `-r` misuse:\n- " + "\n- ".join(reasons))
+    else:
+        hook.report_guard()
 
 
 if __name__ == "__main__":

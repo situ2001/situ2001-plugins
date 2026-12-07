@@ -1,0 +1,33 @@
+{
+  "situ2001": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/scripts/remind-coding-guidance.py"
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "python3 ./hooks/scripts/remind-coding-guidance.py"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/scripts/check-rg-footgun.py",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 ./hooks/scripts/check-deletion-scope.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

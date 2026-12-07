@@ -12,7 +12,7 @@ the steps below so the reinstall uses the committed version.
 
 After changing plugin skills, hooks, scripts, or metadata:
 
-1. Keep `.codex-plugin/plugin.json` and `.claude-plugin/plugin.json` descriptions and release versions consistent where applicable. Keep plugin descriptions at the collection level; skill-specific behavior belongs in its `SKILL.md`.
+1. Keep descriptions and release versions consistent in `.codex-plugin/plugin.json`, `.claude-plugin/plugin.json`, and `.antigravity-plugin/plugin.json`. Keep plugin descriptions at the collection level; skill-specific behavior belongs in its `SKILL.md`.
 2. Refresh the Codex manifest version with `python3 scripts/refresh-plugin-version.py`. Use `<version>+<YYMMDDHHmmss>`, with a UTC timestamp, for example `1.1.0+260919053349`. Preserve the release version before `+` and replace the entire old suffix. Do not add `codex.`. The Claude Code manifest keeps the release version without a timestamp; change that version only for an intended release.
 3. Validate before committing or reinstalling:
 
@@ -24,7 +24,7 @@ After changing plugin skills, hooks, scripts, or metadata:
    git diff --check
    ```
 
-   Run the skill validator for each changed skill. Use a Python environment with PyYAML available. Run relevant checks for executable changes.
+   Run the skill validator for each changed skill. Use a Python environment with PyYAML available. Run relevant checks for executable changes. For changes to the Antigravity manifest, shared skills, or hooks, run `agy plugin validate "$PWD"`. Warnings that Antigravity ignores root `AGENTS.md` and `hooks/hooks.json` are expected.
 4. When committing and pushing is requested, include the updated manifest with the related changes. Integrate remote changes without overwriting others' work.
 5. Read the configured personal marketplace name, then reinstall using the returned name:
 

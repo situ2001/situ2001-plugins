@@ -42,15 +42,60 @@ def claude_usage(tokens, cached=0, created=0, sidechain=False):
     }}}
 
 
+def agy_usage(tokens, cached=0):
+    return {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "DONE",
+            "input_tokens": tokens, "cache_read_tokens": cached}
+
+
 class ReminderTests(unittest.TestCase):
     def run_hook(self, records=(), event="UserPromptSubmit", source="startup"):
         payload = {"hook_event_name": event, "source": source, "transcript_path": None}
+        output = io.StringIO()
+        with patch.dict("os.environ", {"PLUGIN_ROOT": "/plugin"}, clear=True), \
+                patch.object(reminder, "transcript_records", return_value=iter(records)), \
+                patch("sys.stdin", io.StringIO(json.dumps(payload))), \
+                patch("sys.stdout", output):
+            reminder.main()
+        return output.getvalue()
+
+    def test_agy_startup_injects_guidance_without_reading_the_transcript(self):
+        payload = {"hookEventName": "SessionStart", "transcriptPath": "/session.jsonl"}
+        output = io.StringIO()
+        with patch.object(reminder, "transcript_records", side_effect=AssertionError), \
+                patch("sys.stdin", io.StringIO(json.dumps(payload))), \
+                patch("sys.stdout", output):
+            reminder.main()
+        self.assertEqual(json.loads(output.getvalue()), {
+            "injectSteps": [{"systemMessage": {"systemMessage": marker() + reminder.guidance_text()}}],
+        })
+
+    def run_agy_reminder(self, records):
+        payload = {"hookEventName": "PreInvocation", "transcriptPath": "/session.jsonl"}
         output = io.StringIO()
         with patch.object(reminder, "transcript_records", return_value=iter(records)), \
                 patch("sys.stdin", io.StringIO(json.dumps(payload))), \
                 patch("sys.stdout", output):
             reminder.main()
-        return output.getvalue()
+        return json.loads(output.getvalue())
+
+    def test_agy_reminds_every_100k_input_tokens_including_cache_reads(self):
+        records = [agy_usage(20_000), agy_usage(10_000, cached=109_999)]
+        self.assertEqual(self.run_agy_reminder(records), {})
+        records.append(agy_usage(10_000, cached=110_000))
+        output = self.run_agy_reminder(records)
+        text = output["injectSteps"][0]["systemMessage"]["systemMessage"]
+        self.assertTrue(text.startswith(marker(120_000)))
+        records.append({"type": "SYSTEM_MESSAGE", "source": "SYSTEM", "content": text})
+        self.assertEqual(self.run_agy_reminder(records), {})
+        records.append(agy_usage(20_000, cached=200_000))
+        output = self.run_agy_reminder(records)
+        self.assertTrue(output["injectSteps"][0]["systemMessage"]["systemMessage"].startswith(marker(220_000)))
+
+    def test_agy_checkpoint_resets_the_baseline_without_counting_summarization_usage(self):
+        records = [agy_usage(20_000), agy_usage(140_000),
+                   {"type": "CHECKPOINT", "source": "SYSTEM", "input_tokens": 150_000},
+                   agy_usage(40_000), agy_usage(139_999)]
+        self.assertEqual(self.run_agy_reminder(records), {})
 
     def test_startup_always_injects_all_guidance_in_order(self):
         output = self.run_hook(event="SessionStart")

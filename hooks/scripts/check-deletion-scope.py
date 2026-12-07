@@ -7,12 +7,13 @@ Dynamic targets are rejected because their scope cannot be checked statically.
 On macOS, direct the caller to install missing trash with `brew install trash`;
 this hook only returns a recommendation and never installs anything.
 """
-import json
 import os
 import re
 import shlex
 import shutil
 import sys
+
+from hook_runtime import HookRuntime
 
 SEPARATORS = {"&&", "||", ";", "|", "|&", "&", ">", ">>", "<", "(", ")"}
 
@@ -46,57 +47,24 @@ def has_git_segment(p: str) -> bool:
     return ".git" in p.split(os.sep)
 
 
-def output(decision: str, msg: str = "") -> None:
-    if decision == "allow":
-        print("{}")
-        return
-    print(
-        json.dumps(
-            {
-                "decision": "block",
-                "reason": msg,
-                "stopReason": msg,
-                "systemMessage": msg,
-                "hookSpecificOutput": {
-                    "hookEventName": "PreToolUse",
-                    "permissionDecision": "deny",
-                    "permissionDecisionReason": msg,
-                },
-            },
-            ensure_ascii=False,
-        )
-    )
-
-
 def main() -> None:
+    hook = HookRuntime.read()
     try:
-        payload = json.load(sys.stdin)
-    except Exception:
-        output("allow")
-        return
-    tool_input = payload.get("tool_input") or {}
-    cmd = tool_input.get("command") or tool_input.get("cmd") or ""
-    if not cmd:
-        output("allow")
-        return
-    session_cwd = payload.get("cwd") or os.getcwd()
-
-    try:
-        lexer = shlex.shlex(cmd, posix=True, punctuation_chars=";&|<>()")
+        lexer = shlex.shlex(hook.command, posix=True, punctuation_chars=";&|<>()")
         lexer.whitespace_split = True
         lexer.commenters = "#"
         tokens = list(lexer)
     except ValueError:
-        output("allow")  # unbalanced quotes etc.; let the shell report it
+        hook.report_guard()  # unbalanced quotes etc.; let the shell report it
         return
 
-    base = os.path.realpath(session_cwd)
+    base = os.path.realpath(hook.cwd) if hook.cwd else None
     i = 0
     problems = []
 
     while i < len(tokens):
         t = tokens[i]
-        if t == "cd" and i + 1 < len(tokens) and not tokens[i + 1].startswith("-"):
+        if base is not None and t == "cd" and i + 1 < len(tokens) and not tokens[i + 1].startswith("-"):
             base = resolve(base, tokens[i + 1])
             i += 2
             continue
@@ -119,6 +87,9 @@ def main() -> None:
             j += 1
 
         for tgt in targets:
+            if base is None:
+                hook.report_guard("Blocked deletion: open a workspace so the hook can check the deletion scope.")
+                return
             tgt2, ok = expand_target(tgt)
             if not ok:
                 problems.append(f"`{tgt}` has dynamic scope; pass explicit file/directory paths")
@@ -146,9 +117,9 @@ def main() -> None:
 
     if problems:
         uniq = list(dict.fromkeys(problems))
-        output("deny", "Blocked deletion:\n- " + "\n- ".join(uniq))
-        return
-    output("allow")
+        hook.report_guard("Blocked deletion:\n- " + "\n- ".join(uniq))
+    else:
+        hook.report_guard()
 
 
 if __name__ == "__main__":

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Reinject coding guidance every 75K input-context tokens, without state files."""
+"""Reinject coding guidance as the input context grows, without state files."""
 
 import json
 from pathlib import Path
 import re
-import sys
+
+from hook_runtime import HookRuntime, Host
 
 
-INTERVAL = 75_000
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 GUIDANCE = (
     DOCS / "apply-guidance.md",
@@ -24,6 +24,9 @@ MARKER = re.compile(r"\A<!-- situ2001:coding-guidance input_tokens=(\d+|unknown)
 def input_tokens(record):
     """Read request context size, never cumulative session token consumption."""
     kind = record.get("type")
+    if kind == "PLANNER_RESPONSE" and record.get("status") == "DONE":
+        # agy reports uncached input and cache reads separately.
+        return record["input_tokens"] + record["cache_read_tokens"]
     payload = record.get("payload", {})
     if kind == "token_usage_record":
         return payload["usage"]["input_tokens"]
@@ -42,6 +45,8 @@ def input_tokens(record):
 
 def hook_contexts(record):
     """Inspect injected messages, excluding user quotes and tool output."""
+    if record.get("type") == "SYSTEM_MESSAGE" and record.get("source") == "SYSTEM":
+        return [record["content"]]
     if record.get("type") == "response_item":
         payload = record["payload"]
         if payload.get("type") == "message" and payload.get("role") == "developer":
@@ -60,7 +65,7 @@ def hook_contexts(record):
 def context_position(records):
     current = baseline = None
     for record in records:
-        if (record.get("type") == "compacted" or
+        if (record.get("type") in ("compacted", "CHECKPOINT") or
                 (record.get("type") == "system" and
                  record.get("subtype") == "compact_boundary")):
             current = baseline = None
@@ -101,22 +106,35 @@ def transcript_records(path):
                 raise
 
 
+def guidance_text():
+    return "\n".join(path.read_text(encoding="utf-8") for path in GUIDANCE)
+
+
 def main():
-    payload = json.load(sys.stdin)
-    event = payload["hook_event_name"]
-    assert event in ("SessionStart", "UserPromptSubmit"), event
-    current, baseline = context_position(transcript_records(payload.get("transcript_path")))
-    if event == "UserPromptSubmit":
-        if current is None or baseline is None or current - baseline < INTERVAL:
+    hook = HookRuntime.read()
+    event = hook.event
+    reminder_event, interval = (
+        ("PreInvocation", 100_000) if hook.host is Host.AGY else ("UserPromptSubmit", 75_000)
+    )
+    assert event in ("SessionStart", reminder_event), event
+    is_reminder = event == reminder_event
+    if is_reminder:
+        current, baseline = context_position(transcript_records(hook.transcript_path))
+        if current is None or baseline is None or current - baseline < interval:
+            hook.inject_context()
             return
-    elif payload["source"] in ("compact", "clear"):
+    elif hook.host is Host.AGY or hook.session_start_source in ("compact", "clear"):
         current = None
+    else:
+        current, _ = context_position(transcript_records(hook.transcript_path))
 
     position = "unknown" if current is None else str(current)
-    print(f"<!-- situ2001:coding-guidance input_tokens={position} -->")
-    if event == "UserPromptSubmit":
-        print("Reminder: the following coding instructions remain in effect.\n")
-    print("\n".join(path.read_text(encoding="utf-8") for path in GUIDANCE), end="")
+    marker = f"<!-- situ2001:coding-guidance input_tokens={position} -->\n"
+    reminder = (
+        "Reminder: the following coding instructions remain in effect.\n\n"
+        if is_reminder else ""
+    )
+    hook.inject_context(marker + reminder + guidance_text())
 
 
 if __name__ == "__main__":
