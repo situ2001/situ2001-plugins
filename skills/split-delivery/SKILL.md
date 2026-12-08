@@ -14,7 +14,7 @@ Read repository guidance and inspect branch state, the index, the working tree, 
 
 Record the original base, commits, and local changes sufficiently to reconstruct the source. Before rewriting local commits or reconstructing overlapping edits, retain the original commits through a named ref and preserve staged, unstaged, and untracked content in an appropriate snapshot. Preserve their distinction when it matters to the request. Use isolated worktrees when they let you assemble deliveries without disturbing ongoing work.
 
-This step is complete when every in-scope change has been read and the original work is recoverable. Authorization to split work covers the requested local commits or branches; rewriting shared history and pushing require authorization for those actions.
+This step is complete when every in-scope change has been read and the original work is recoverable.
 
 ## Choose delivery units
 
@@ -28,7 +28,7 @@ Identify prerequisites before choosing topology:
 
 Use the user's requested shipping order. If independence requires a small adaptation, preserve behavior and explain it; if it requires substantive new implementation, surface that decision before expanding the task. Shared prerequisites should have a clear home rather than appearing accidentally in every branch.
 
-Show a concise map of units, bases, and dependencies before mutation; continue under the authorization already given. Ask only when an unresolved choice changes what the user can ship or would require an unauthorized action.
+Show a concise map of units, bases, and dependencies before mutation. Ask only when an unresolved choice changes what the user can ship.
 
 This step is complete when every in-scope change belongs to a unit or an explicitly retained remainder, and dependencies match the requested adoption model.
 

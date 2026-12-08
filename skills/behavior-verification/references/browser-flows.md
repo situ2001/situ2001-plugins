@@ -12,8 +12,6 @@ Label the evidence tier accurately:
 - **Browser integration with fixtures:** real app flow with named external boundaries replaced (report as fixture-driven even if located in an `e2e` directory).
 - **E2E:** user actions through the real app and stated real services in an authorized environment.
 
-Verification alone does not authorize real payments, messages, or destructive operations.
-
 ## Probing one browser API without starting the app
 
 For an origin-dependent browser API rule, intercept a disposable document URL under the relevant authorized origin with `page.route(..., route => route.fulfill(...))` and navigate to it (`page.setContent` on `about:blank` lacks that origin). Leave the disputed resource unmocked and assert its browser effect (e.g., canvas export after a redirected image). Run original and fixed code in fresh contexts so image caches, cookies, and service workers do not bleed across runs.

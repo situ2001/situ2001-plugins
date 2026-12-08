@@ -13,7 +13,7 @@ Use the requested repository, subsystem, questions, audience, and output format.
 
 Read repository guidance, relevant manifests, domain terminology, and existing architecture documents or ADRs. Record the source revision and relevant working-tree changes. Treat documents as orientation and evidence of stated intent; verify current implementation in source.
 
-This step is complete when the explanation's scope, source state, and questions are explicit. A request to explain architecture authorizes investigation and the requested artifact; implementation changes belong to a separate request.
+This step is complete when the explanation's scope, source state, and questions are explicit.
 
 ## Build the evidence
 

@@ -17,7 +17,7 @@ Before writing code, record a compact contract (one sentence can suffice):
 - **Boundary:** real dependencies, named substitutions, and what those substitutions cannot prove.
 - **Discriminator:** the plausible defect that would make this check fail.
 
-Keep collaborators consistent with the tested source state, disclose mixed states, and verify the executed file or deployed artifact actually contains the intended changes. Verification stays within the requested scope; finding a defect does not authorize modifying production code.
+Keep collaborators consistent with the tested source state, disclose mixed states, and verify the executed file or deployed artifact actually contains the intended changes.
 
 ## Choose the environment and references
 

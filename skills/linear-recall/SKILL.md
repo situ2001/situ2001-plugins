@@ -15,4 +15,4 @@ Recall is read-only.
    - **Selected Issue:** read it directly; leave siblings unopened unless needed.
    - **Topic:** use the lightweight index to find matching Issues, then read their descriptions.
 3. Read scoped comments when continuing work or answering questions about current requirements, decisions, progress or results; `get_issue` omits discussion. A question about the recorded description alone needs no comments. Follow pagination as needed. Expand Issues, dependencies and sources only as needed within the shared focus boundary.
-4. Combine the baseline with confirmed increments. Explain material conflicts and unresolved judgments, citing relevant records. Stop when the question is answered; a suggested next step is not execution authorization.
+4. Combine the baseline with confirmed increments. Explain material conflicts and unresolved judgments, citing relevant records. Stop when the question is answered.

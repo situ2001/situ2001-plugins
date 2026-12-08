@@ -5,7 +5,7 @@ description: Measure the performance and CPU, GPU, memory, or network cost of a 
 
 # Benchmark Workload
 
-Measure the workload the user cares about with repeatable inputs and well-defined metrics. Support a decision without assuming a fault or changing production code as part of measurement.
+Measure the workload the user cares about with repeatable inputs and well-defined metrics. Support a decision without assuming a fault.
 
 ## Define the measurement
 

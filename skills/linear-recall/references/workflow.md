@@ -7,7 +7,7 @@
 - **Sub-issue:** an independently trackable outcome. Its description holds consolidated objectives, scope and acceptance criteria. Give a local contract one primary record and reference it from related Issues; affecting several tasks does not make it a global constraint.
 - **Comments:** the Issue's update history and discussion, including incoming material, confirmations, progress and evidence. Append by default; edit existing comments only when requested. Use parent discussion for intake whose task ownership is unresolved.
 
-Resolve targets from the request or conversation. For a selected sub-issue, read its Requirement parent. Search when necessary; clarify meaningful ambiguity before writing. Keep Requirements separate; an absent match does not authorize creating one.
+Resolve targets from the request or conversation. For a selected sub-issue, read its Requirement parent. Search when necessary; clarify meaningful ambiguity before writing. Keep Requirements separate.
 
 ## Ticket scope
 
@@ -15,7 +15,7 @@ An execution Issue is a vertical slice: one narrow but complete behavior that ca
 
 ## Incremental context
 
-Select the appropriate skill from the user's request; naming the skill is optional. Ordinary chat alone does not authorize Linear writeback. Triage routes increments, creates necessary sub-issues and organizes relationships. Existing descriptions and Handoff remain unchanged unless their edit is explicitly requested; routine consolidation waits for the user to request Digest or describe the consolidation they want.
+Select the appropriate skill from the user's request; naming the skill is optional. Triage routes increments, creates necessary sub-issues and organizes relationships. Existing descriptions and Handoff remain unchanged unless their edit is explicitly requested; routine consolidation waits for the user to request Digest or describe the consolidation they want.
 
 Keep progress history in comments, not in the Issue description. On the owning Issue, append an update when it enables a handoff, reports a new, changed or resolved blocker, or adds evidence that affects Review or acceptance. Record what changed, link the evidence, and state the next action and who should take it when relevant. A commit or status change alone does not need a comment.
 
@@ -31,7 +31,7 @@ Closure ends attention to that work. Historical TODOs, unresolved questions or m
 
 ## Authorization and Review
 
-Triage, Digest, Issue creation and assignment do not authorize implementation or merge; direct user instructions can authorize work. Triage preserves status unless separately instructed. On delivery, record results, actual checks and unfinished work in a comment and request Review. The human decides Done. Query team statuses when the intended status's availability is unknown; without a Review state, request Review in a comment and retain the actual status.
+Triage, Digest, Issue creation and assignment do not authorize implementation or merge. Triage preserves status unless separately instructed. On delivery, record results, actual checks and unfinished work in a comment and request Review. The human decides Done. Query team statuses when the intended status's availability is unknown; without a Review state, request Review in a comment and retain the actual status.
 
 ## Writes
 

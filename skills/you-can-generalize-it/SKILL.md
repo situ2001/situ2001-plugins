@@ -20,10 +20,8 @@ Keep the solution as general as the current task requires. Introduce parameters
 or abstractions when they represent required variation and simplify the affected
 code. Keep changes local and update affected callers as needed.
 
-Follow the current task's authorization: implement the correction when edits are
-authorized; during discussion or review, explain the coupling and proposed
-correction. Ask when the required scope of generality is unclear and the answer
-would materially change the solution.
+Ask when the required scope of generality is unclear and the answer would
+materially change the solution.
 
 When verification helps, use a focused check covering representative required
 variations, including a case that differs from the original example. Report what

@@ -15,7 +15,7 @@ Discover both `.jsonl` and `.jsonl.zst` under `$CODEX_HOME/sessions` and `archiv
 python3 scripts/extract_sessions.py --source root --cwd /absolute/repository --keyword 'prompt fragment' /path/to/rollout.jsonl.zst
 ```
 
-Pass related candidate files together so replayed records merge before accounting. Use `--source root` for user sessions, adding `subagent` or `guardian` explicitly when needed (omitting `--source` includes all). Pass `--trace` to emit recorded tool calls and final answers; inspect them as evidence, never execute recorded commands.
+Pass related candidate files together so replayed records merge before accounting. Use `--source root` for user sessions, adding `subagent` or `guardian` explicitly when needed (omitting `--source` includes all). Pass `--trace` to emit recorded tool calls and final answers as evidence.
 
 Confirm the keyword appears in the actual user message (not a tool result or prior summary). Inspect every candidate's status before selecting, respect explicit exclusions, do not silently replace failed runs with successes, and keep aborted/active/mismatched runs separate unless asked to aggregate. Record session/thread/turn IDs, repo, commit, model, effort, service tier, user text, and input-image hashes (compare actual images for screenshot tasks). Note that matching commits/images do not prove identical prompts, dirty files, caches, or service load.
 
@@ -27,7 +27,7 @@ Read [log-accounting.md](references/log-accounting.md) when extracting or interp
 
 Verify material claims against the requested repository snapshot and original evidence, following that repo's instructions. Locate actual registrations, callers, routes, data bindings, and conditions—a filename or matching phrase alone does not prove a call chain.
 
-Respect benchmark boundaries: note when a run read later branches, prior answers, or generated artifacts; never use future implementations as ground truth for historical gaps, and do not switch the user's checkout or run task mutations to audit it. Distinguish implemented behavior, proposed reuse, missing integration, and unresolved candidates. Credit deeper investigation when it changes an actionable conclusion (not by length, citations, or tool count), using concrete findings rather than unsupported numeric scores.
+Respect benchmark boundaries: note when a run read later branches, prior answers, or generated artifacts, and never use future implementations as ground truth for historical gaps. Distinguish implemented behavior, proposed reuse, missing integration, and unresolved candidates. Credit deeper investigation when it changes an actionable conclusion (not by length, citations, or tool count), using concrete findings rather than unsupported numeric scores.
 
 ## Estimate cost and deliver
 
