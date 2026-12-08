@@ -15,10 +15,11 @@ From this repository root, use the unified sync script (defaults to all detected
 ```bash
 python3 scripts/sync-plugin.py --setup --agent all --third-party   # First-time setup
 python3 scripts/sync-plugin.py                                      # Routine refresh
+python3 scripts/sync-plugin.py --agent claude-code=~/.tclaude       # Custom config dir
 python3 scripts/sync-plugin.py --validate-only                      # Validate without installing
 ```
 
-The script validates manifests, hooks, and skills, rotates the Codex timestamp (`scripts/refresh-plugin-version.py`), installs/refreshes each selected client, and verifies enabled status.
+`--agent <client>=<dir>` targets a specific `CLAUDE_CONFIG_DIR` or `CODEX_HOME` (repeatable, and combinable with `--agent all` or default targets; missing directories are skipped with a notice). The script validates manifests, hooks, and skills, rotates the Codex timestamp (`scripts/refresh-plugin-version.py`), installs/refreshes each selected target, and verifies enabled status.
 
 Client-specific notes not handled by the script:
 
@@ -33,8 +34,9 @@ After refreshing, remind the user to start a new Codex task / Antigravity conver
 Managed selections and pinned commits live in `scripts/install-third-party-skills.py` and `skills-lock.json` (`mattpocock/skills` all, `herdrdev/herdr` `herdr`, `anthropics/skills` `frontend-design`):
 
 ```bash
-python3 scripts/install-third-party-skills.py --agent all     # Install locked versions
-python3 scripts/install-third-party-skills.py --refresh-lock  # Resolve latest upstream into skills-lock.json
+python3 scripts/install-third-party-skills.py --agent all                 # Install locked versions
+python3 scripts/install-third-party-skills.py --agent claude-code=~/.tclaude  # Custom config dir
+python3 scripts/install-third-party-skills.py --refresh-lock              # Resolve latest upstream into skills-lock.json
 ```
 
 Review the `skills-lock.json` diff before installing after `--refresh-lock`. If `--refresh-lock` reports upstream-deleted managed skills that remain installed globally, remove them explicitly without running an unscoped global update:

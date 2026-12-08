@@ -19,10 +19,16 @@ python3 scripts/sync-plugin.py --setup --agent all --third-party
 # Routine refresh for all detected CLIs on PATH
 python3 scripts/sync-plugin.py
 
-# Target specific clients or validate without installing
+# Target specific clients, custom config dirs (CLAUDE_CONFIG_DIR / CODEX_HOME), or validate only
 python3 scripts/sync-plugin.py --agent codex --agent antigravity-cli
+python3 scripts/sync-plugin.py --agent claude-code=~/.tclaude --agent codex=~/.tcodex
 python3 scripts/sync-plugin.py --validate-only
 ```
+
+Passing `--agent <client>=<dir>` targets that config directory only (supported for
+`claude-code` and `codex`); missing directories are skipped with a notice. Combine
+`--agent all` with extra `--agent <client>=<dir>` flags to sync defaults plus custom
+directories in one run.
 
 Client-specific notes:
 
@@ -40,12 +46,14 @@ With `python3` and `npx` on your `PATH`, install the versions pinned in
 ```bash
 python3 scripts/install-third-party-skills.py
 python3 scripts/install-third-party-skills.py --agent all
+python3 scripts/install-third-party-skills.py --agent claude-code=~/.tclaude
 ```
 
 The default target is Codex. Use repeatable `--agent` flags (`codex`,
-`claude-code`, `antigravity-cli`, or `all`) to select clients. Installation
-replaces existing copies of the locked skills and leaves other skills installed.
-It runs only when you call the script.
+`claude-code`, `antigravity-cli`, `all`, or `<client>=<config_dir>` for
+`codex`/`claude-code`) to select targets. Missing custom config directories are
+skipped with a notice. Installation replaces existing copies of the locked skills
+and leaves other skills installed. It runs only when you call the script.
 
 To update selections to their current upstream versions, run
 `python3 scripts/install-third-party-skills.py --refresh-lock` and review the

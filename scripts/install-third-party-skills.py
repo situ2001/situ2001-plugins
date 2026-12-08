@@ -2,6 +2,7 @@
 """Install the locked third-party skills, or refresh the lock from upstream."""
 
 import argparse
+from dataclasses import dataclass
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,10 @@ ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / "skills-lock.json"
 CLI = ("npx", "--yes", "skills@1.10.1")
 AGENTS = ("codex", "claude-code", "antigravity-cli")
+CONFIG_DIR_ENV = {
+    "codex": "CODEX_HOME",
+    "claude-code": "CLAUDE_CONFIG_DIR",
+}
 UPSTREAM = (
     ("mattpocock/skills", "*"),
     ("herdrdev/herdr", "herdr"),
@@ -20,12 +25,47 @@ UPSTREAM = (
 )
 
 
-def add_skills(source, names, agents, *, cwd, globally=False):
+@dataclass(frozen=True)
+class AgentTarget:
+    agent: str
+    config_dir: Path | None = None
+
+    @property
+    def label(self) -> str:
+        return f"{self.agent} ({self.config_dir})" if self.config_dir else self.agent
+
+
+def parse_agent_spec(spec: str) -> list[AgentTarget]:
+    if "=" in spec:
+        name, raw_dir = spec.split("=", 1)
+    else:
+        name, raw_dir = spec, None
+
+    if name == "all":
+        if raw_dir is not None:
+            raise ValueError("'all' cannot take a config dir; specify per-agent targets like claude-code=~/.tclaude")
+        return [AgentTarget(agent) for agent in AGENTS]
+
+    if name not in AGENTS:
+        raise ValueError(f"Unsupported agent {name!r}; expected one of {', '.join((*AGENTS, 'all'))}")
+
+    if raw_dir is None:
+        return [AgentTarget(name)]
+
+    if not raw_dir.strip():
+        raise ValueError(f"{spec!r}: config dir cannot be empty")
+    if name not in CONFIG_DIR_ENV:
+        raise ValueError(f"{name} does not support a custom config dir")
+    return [AgentTarget(name, Path(raw_dir).expanduser().resolve())]
+
+
+def add_skills(source, names, agents, *, cwd, globally=False, extra_env=None):
     args = [*CLI, "add", source, "--skill", *names, "--agent", *agents, "--yes", "--json"]
     if globally:
         args.append("--global")
+    env = {**os.environ, "SKILLS_NO_CONFIG": "1", **(extra_env or {})}
     result = subprocess.run(
-        args, cwd=cwd, env={**os.environ, "SKILLS_NO_CONFIG": "1"},
+        args, cwd=cwd, env=env,
         stdout=subprocess.PIPE, text=True, check=True,
     )
     installed = {}
@@ -71,15 +111,37 @@ def refresh_lock():
         print(f"Removed upstream skills (remove from global stores if installed): {', '.join(removed)}")
 
 
-def install_locked(agents):
-    for (repo, commit), expected in locked_sources(LOCK).items():
+def install_batch(batches, agents, *, label, extra_env=None):
+    for (repo, commit), expected in batches.items():
         source = f"https://github.com/{repo}/tree/{commit}"
-        installed = add_skills(source, expected, agents, cwd=ROOT, globally=True)
+        installed = add_skills(source, expected, agents, cwd=ROOT, globally=True, extra_env=extra_env)
         if installed != expected:
             mismatches = sorted(name for name in expected.keys() | installed.keys()
                                 if expected.get(name) != installed.get(name))
             raise ValueError(f"{source}: installation does not match the lock: {', '.join(mismatches)}")
-        print(f"Installed and verified {len(expected)} skills from {repo}@{commit[:12]}.")
+        print(f"[{label}] Installed and verified {len(expected)} skills from {repo}@{commit[:12]}.")
+
+
+def install_locked(targets: list[AgentTarget]):
+    batches = locked_sources(LOCK)
+    default_agents = [t.agent for t in targets if t.config_dir is None]
+    if default_agents:
+        install_batch(batches, default_agents, label=", ".join(default_agents))
+
+    for target in targets:
+        if target.config_dir is None:
+            continue
+        if not target.config_dir.is_dir():
+            print(f"[{target.label}] Skipped: config dir does not exist.")
+            continue
+        if target.agent == "codex":
+            print(f"[{target.label}] Note: npx skills installs Codex skills into shared ~/.agents/skills (read by all CODEX_HOME profiles).")
+        install_batch(
+            batches,
+            [target.agent],
+            label=target.label,
+            extra_env={CONFIG_DIR_ENV[target.agent]: str(target.config_dir)},
+        )
 
 
 def main():
@@ -87,9 +149,9 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--agent",
-        choices=(*AGENTS, "all"),
         action="append",
-        help="installation target (repeatable, or 'all'; default: codex)",
+        metavar="CLIENT[=DIR]",
+        help="installation target (codex, claude-code, antigravity-cli, or all; optionally =<config_dir> for codex/claude-code; repeatable; default: codex)",
     )
     mode.add_argument("--refresh-lock", action="store_true", help="resolve the upstream selections without installing global skills")
     args = parser.parse_args()
@@ -98,10 +160,8 @@ def main():
         refresh_lock()
     else:
         requested = args.agent or ["codex"]
-        agents = list(dict.fromkeys(
-            agent for item in requested for agent in (AGENTS if item == "all" else (item,))
-        ))
-        install_locked(agents)
+        targets = list(dict.fromkeys(target for spec in requested for target in parse_agent_spec(spec)))
+        install_locked(targets)
 
 
 if __name__ == "__main__":

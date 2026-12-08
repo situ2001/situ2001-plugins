@@ -2,7 +2,9 @@
 """Validate and install or refresh the situ2001 plugin across local agent CLIs."""
 
 import argparse
+from dataclasses import dataclass
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -19,6 +21,10 @@ AGENT_BINARIES = {
     "claude-code": "claude",
     "antigravity-cli": "agy",
 }
+CONFIG_DIR_ENV = {
+    "codex": "CODEX_HOME",
+    "claude-code": "CLAUDE_CONFIG_DIR",
+}
 ALLOWED_FRONTMATTER_KEYS = {
     "name",
     "description",
@@ -29,9 +35,28 @@ ALLOWED_FRONTMATTER_KEYS = {
 }
 
 
-def run(*command, capture_output=False):
+@dataclass(frozen=True)
+class AgentTarget:
+    agent: str
+    config_dir: Path | None = None
+
+    @property
+    def label(self) -> str:
+        return f"{self.agent} ({self.config_dir})" if self.config_dir else self.agent
+
+    @property
+    def cli_arg(self) -> str:
+        return f"{self.agent}={self.config_dir}" if self.config_dir else self.agent
+
+    def env(self) -> dict[str, str] | None:
+        if self.config_dir is None:
+            return None
+        return {**os.environ, CONFIG_DIR_ENV[self.agent]: str(self.config_dir)}
+
+
+def run(*command, capture_output=False, env=None):
     return subprocess.run(
-        command, cwd=ROOT, check=True, text=True, capture_output=capture_output
+        command, cwd=ROOT, env=env, check=True, text=True, capture_output=capture_output
     ).stdout
 
 
@@ -115,10 +140,10 @@ def validate_repo(skill_dirs):
     print(f"Validated manifests, hooks, and {len(targets)} skills.")
 
 
-def list_codex_plugins(marketplace, *options):
+def list_codex_plugins(marketplace, *options, env=None):
     result = run(
         "codex", "plugin", "list", "--marketplace", marketplace, "--json", *options,
-        capture_output=True,
+        capture_output=True, env=env,
     )
     return json.loads(result)
 
@@ -166,18 +191,28 @@ def configure_codex_marketplace(home, marketplace_path, marketplace):
         temporary_path.replace(destination)
 
 
-def sync_codex(*, setup=False, validate_only=False):
-    if validate_only:
-        print("[codex] Manifest validated.")
-        return
+def check_target_dir(target: AgentTarget) -> bool:
+    if target.config_dir is not None and not target.config_dir.is_dir():
+        print(f"[{target.label}] Skipped: config dir does not exist.")
+        return False
+    return True
 
+
+def sync_codex(target: AgentTarget, *, setup=False, validate_only=False, refreshed_version: str | None = None) -> str | None:
+    if not check_target_dir(target):
+        return refreshed_version
+    if validate_only:
+        print(f"[{target.label}] Manifest validated.")
+        return refreshed_version
+
+    env = target.env()
     home = Path.home()
     marketplace_path = home / ".agents/plugins/marketplace.json"
     try:
         manifest = json.loads(marketplace_path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         if not setup:
-            sys.exit(f"[codex] No personal marketplace at {marketplace_path}. Run with --setup.")
+            sys.exit(f"[{target.label}] No personal marketplace at {marketplace_path}. Run with --setup.")
         manifest = {"name": CLAUDE_MARKETPLACE, "interface": {"displayName": "situ2001 Plugins"}}
 
     marketplace = manifest["name"]
@@ -185,7 +220,7 @@ def sync_codex(*, setup=False, validate_only=False):
         configure_codex_marketplace(home, marketplace_path, manifest)
 
     selector = f"{PLUGIN_NAME}@{marketplace}"
-    plugins = list_codex_plugins(marketplace, "--available")
+    plugins = list_codex_plugins(marketplace, "--available", env=env)
     source = next(
         (
             plugin["source"]
@@ -195,54 +230,61 @@ def sync_codex(*, setup=False, validate_only=False):
         None,
     )
     if source is None or source["source"] != "local" or Path(source["path"]).resolve() != ROOT:
-        sys.exit(f"[codex] {selector} must point to this checkout ({ROOT}). Run with --setup.")
+        sys.exit(f"[{target.label}] {selector} must point to this checkout ({ROOT}). Run with --setup.")
 
-    run(sys.executable, ROOT / "scripts/refresh-plugin-version.py")
-    version = json.loads((ROOT / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
+    if refreshed_version is None:
+        run(sys.executable, ROOT / "scripts/refresh-plugin-version.py")
+        refreshed_version = json.loads((ROOT / ".codex-plugin/plugin.json").read_text(encoding="utf-8"))["version"]
 
-    run("codex", "plugin", "add", selector)
-    installed = list_codex_plugins(marketplace)["installed"]
+    run("codex", "plugin", "add", selector, env=env)
+    installed = list_codex_plugins(marketplace, env=env)["installed"]
     if not any(
-        plugin["pluginId"] == selector and plugin["version"] == version and plugin["enabled"]
+        plugin["pluginId"] == selector and plugin["version"] == refreshed_version and plugin["enabled"]
         for plugin in installed
     ):
-        sys.exit(f"[codex] Did not report {selector} as enabled at version {version}.")
+        sys.exit(f"[{target.label}] Did not report {selector} as enabled at version {refreshed_version}.")
 
-    print(f"[codex] Installed and enabled {selector} {version}. Start a new Codex task to load it.")
+    print(f"[{target.label}] Installed and enabled {selector} {refreshed_version}. Start a new Codex task to load it.")
+    return refreshed_version
 
 
-def sync_claude(*, setup=False, validate_only=False):
-    run("claude", "plugin", "validate", ".claude-plugin/plugin.json")
-    run("claude", "plugin", "validate", ".claude-plugin/marketplace.json")
+def sync_claude(target: AgentTarget, *, setup=False, validate_only=False):
+    if not check_target_dir(target):
+        return
+    env = target.env()
+    run("claude", "plugin", "validate", ".claude-plugin/plugin.json", env=env)
+    run("claude", "plugin", "validate", ".claude-plugin/marketplace.json", env=env)
     if validate_only:
-        print("[claude-code] Manifests validated.")
+        print(f"[{target.label}] Manifests validated.")
         return
 
-    marketplaces = json.loads(run("claude", "plugin", "marketplace", "list", "--json", capture_output=True))
+    marketplaces = json.loads(
+        run("claude", "plugin", "marketplace", "list", "--json", capture_output=True, env=env)
+    )
     entry = next((m for m in marketplaces if m.get("name") == CLAUDE_MARKETPLACE), None)
     if entry is None:
         if not setup:
-            sys.exit(f"[claude-code] Marketplace {CLAUDE_MARKETPLACE} is not registered. Run with --setup.")
-        run("claude", "plugin", "marketplace", "add", str(ROOT))
+            sys.exit(f"[{target.label}] Marketplace {CLAUDE_MARKETPLACE} is not registered. Run with --setup.")
+        run("claude", "plugin", "marketplace", "add", str(ROOT), env=env)
     else:
         location = entry.get("path") or entry.get("installLocation")
         if location and Path(location).resolve() != ROOT:
-            sys.exit(f"[claude-code] Marketplace {CLAUDE_MARKETPLACE} points to {location}, expected {ROOT}.")
-        run("claude", "plugin", "marketplace", "update", CLAUDE_MARKETPLACE)
+            sys.exit(f"[{target.label}] Marketplace {CLAUDE_MARKETPLACE} points to {location}, expected {ROOT}.")
+        run("claude", "plugin", "marketplace", "update", CLAUDE_MARKETPLACE, env=env)
 
     selector = f"{PLUGIN_NAME}@{CLAUDE_MARKETPLACE}"
-    installed = json.loads(run("claude", "plugin", "list", "--json", capture_output=True))
+    installed = json.loads(run("claude", "plugin", "list", "--json", capture_output=True, env=env))
     existing = next((p for p in installed if p.get("id") == selector), None)
     scope = existing.get("scope", "user") if existing else "user"
     if existing is not None:
         # `claude plugin update` skips recopying local directory changes when the release version is unchanged.
-        run("claude", "plugin", "uninstall", selector, "--scope", scope, "--keep-data")
-    run("claude", "plugin", "install", selector, "--scope", scope)
+        run("claude", "plugin", "uninstall", selector, "--scope", scope, "--keep-data", env=env)
+    run("claude", "plugin", "install", selector, "--scope", scope, env=env)
 
-    refreshed = json.loads(run("claude", "plugin", "list", "--json", capture_output=True))
+    refreshed = json.loads(run("claude", "plugin", "list", "--json", capture_output=True, env=env))
     record = next((p for p in refreshed if p.get("id") == selector), None)
     if record is None or not record.get("enabled"):
-        sys.exit(f"[claude-code] Did not report {selector} as enabled.")
+        sys.exit(f"[{target.label}] Did not report {selector} as enabled.")
 
     install_path = record.get("installPath")
     if install_path:
@@ -250,53 +292,71 @@ def sync_claude(*, setup=False, validate_only=False):
         actual_skills = sorted(p.name for p in (Path(install_path) / "skills").iterdir() if p.is_dir())
         if actual_skills != expected_skills:
             sys.exit(
-                f"[claude-code] Installed cache skills mismatch in {install_path}: "
+                f"[{target.label}] Installed cache skills mismatch in {install_path}: "
                 f"missing={sorted(set(expected_skills) - set(actual_skills))}, "
                 f"extra={sorted(set(actual_skills) - set(expected_skills))}"
             )
 
-    print(f"[claude-code] Installed and enabled {selector} ({record.get('version')}). Restart Claude Code to load changes.")
+    print(f"[{target.label}] Installed and enabled {selector} ({record.get('version')}). Restart Claude Code to load changes.")
 
 
-def sync_antigravity(*, validate_only=False):
+def sync_antigravity(target: AgentTarget, *, validate_only=False):
     run("agy", "plugin", "validate", str(ROOT))
     if validate_only:
-        print("[antigravity-cli] Plugin validated.")
+        print(f"[{target.label}] Plugin validated.")
         return
 
     run("agy", "plugin", "install", str(ROOT))
     installed = json.loads(run("agy", "plugin", "list", "--json", capture_output=True))
     record = next((p for p in installed if p.get("name") == PLUGIN_NAME), None)
     if record is None or not record.get("enabled"):
-        sys.exit(f"[antigravity-cli] Did not report {PLUGIN_NAME} as enabled.")
+        sys.exit(f"[{target.label}] Did not report {PLUGIN_NAME} as enabled.")
 
     expected_skills = sorted(p.name for p in (ROOT / "skills").iterdir() if p.is_dir())
     actual_skills = sorted(record.get("skills", []))
     if actual_skills != expected_skills:
         sys.exit(
-            f"[antigravity-cli] Installed skills mismatch: "
+            f"[{target.label}] Installed skills mismatch: "
             f"missing={sorted(set(expected_skills) - set(actual_skills))}, "
             f"extra={sorted(set(actual_skills) - set(expected_skills))}"
         )
 
-    print(f"[antigravity-cli] Installed and enabled {PLUGIN_NAME} ({len(actual_skills)} skills). Start a new agy conversation to load it.")
+    print(f"[{target.label}] Installed and enabled {PLUGIN_NAME} ({len(actual_skills)} skills). Start a new agy conversation to load it.")
 
 
-def resolve_agents(requested):
+def parse_agent_spec(spec: str) -> list[AgentTarget]:
+    if "=" in spec:
+        name, raw_dir = spec.split("=", 1)
+    else:
+        name, raw_dir = spec, None
+
+    if name == "all":
+        if raw_dir is not None:
+            raise ValueError("'all' cannot take a config dir; specify per-agent targets like claude-code=~/.tclaude")
+        return [AgentTarget(agent) for agent in AGENTS]
+
+    if name not in AGENTS:
+        raise ValueError(f"Unsupported agent {name!r}; expected one of {', '.join((*AGENTS, 'all'))}")
+
+    if raw_dir is None:
+        return [AgentTarget(name)]
+
+    if not raw_dir.strip():
+        raise ValueError(f"{spec!r}: config dir cannot be empty")
+    if name not in CONFIG_DIR_ENV:
+        raise ValueError(f"{name} does not support a custom config dir")
+    return [AgentTarget(name, Path(raw_dir).expanduser().resolve())]
+
+
+def resolve_targets(requested: list[str] | None) -> list[AgentTarget]:
     if not requested:
-        detected = [agent for agent in AGENTS if shutil.which(AGENT_BINARIES[agent])]
+        detected = [AgentTarget(agent) for agent in AGENTS if shutil.which(AGENT_BINARIES[agent])]
         if not detected:
             sys.exit("No supported agent CLI (codex, claude, agy) found on PATH.")
         return detected
 
-    selected = []
-    for item in requested:
-        targets = AGENTS if item == "all" else (item,)
-        for agent in targets:
-            if agent not in selected:
-                selected.append(agent)
-
-    missing = [agent for agent in selected if not shutil.which(AGENT_BINARIES[agent])]
+    selected = list(dict.fromkeys(target for spec in requested for target in parse_agent_spec(spec)))
+    missing = sorted({t.agent for t in selected if not shutil.which(AGENT_BINARIES[t.agent])})
     if missing:
         sys.exit(f"Requested agent CLI not found on PATH: {', '.join(missing)}")
     return selected
@@ -306,9 +366,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--agent",
-        choices=(*AGENTS, "all"),
         action="append",
-        help="target client (repeatable, or 'all'; default: all detected clients on PATH)",
+        metavar="CLIENT[=DIR]",
+        help="target client (codex, claude-code, antigravity-cli, or all; optionally =<config_dir> for codex/claude-code; repeatable; default: all detected CLIs on PATH)",
     )
     parser.add_argument(
         "--setup",
@@ -318,7 +378,7 @@ def main():
     parser.add_argument(
         "--third-party",
         action="store_true",
-        help="also install locked third-party skills for the selected agents",
+        help="also install locked third-party skills for the selected targets",
     )
     parser.add_argument(
         "--validate-only",
@@ -334,20 +394,26 @@ def main():
     args = parser.parse_args()
 
     validate_repo(args.skills)
-    agents = resolve_agents(args.agent)
+    targets = resolve_targets(args.agent)
 
-    for agent in agents:
-        if agent == "codex":
-            sync_codex(setup=args.setup, validate_only=args.validate_only)
-        elif agent == "claude-code":
-            sync_claude(setup=args.setup, validate_only=args.validate_only)
-        elif agent == "antigravity-cli":
-            sync_antigravity(validate_only=args.validate_only)
+    codex_version: str | None = None
+    for target in targets:
+        if target.agent == "codex":
+            codex_version = sync_codex(
+                target,
+                setup=args.setup,
+                validate_only=args.validate_only,
+                refreshed_version=codex_version,
+            )
+        elif target.agent == "claude-code":
+            sync_claude(target, setup=args.setup, validate_only=args.validate_only)
+        elif target.agent == "antigravity-cli":
+            sync_antigravity(target, validate_only=args.validate_only)
 
     if args.third_party and not args.validate_only:
         command = [sys.executable, str(ROOT / "scripts/install-third-party-skills.py")]
-        for agent in agents:
-            command.extend(["--agent", agent])
+        for target in targets:
+            command.extend(["--agent", target.cli_arg])
         run(*command)
 
 
