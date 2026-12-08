@@ -52,6 +52,7 @@ def locked_sources(path):
 
 
 def refresh_lock():
+    previous_skills = set(json.loads(LOCK.read_text(encoding="utf-8")).get("skills", {})) if LOCK.exists() else set()
     # The CLI writes its portable lockfile only for project-scoped installs.
     with TemporaryDirectory(prefix="situ2001-skills-") as directory:
         workspace = Path(directory)
@@ -59,8 +60,15 @@ def refresh_lock():
             add_skills(source, [selection], ["codex"], cwd=workspace)
         generated = workspace / LOCK.name
         locked_sources(generated)
+        new_skills = set(json.loads(generated.read_text(encoding="utf-8"))["skills"])
         LOCK.write_bytes(generated.read_bytes())
+    added = sorted(new_skills - previous_skills)
+    removed = sorted(previous_skills - new_skills)
     print(f"Refreshed {LOCK.name}. Review its diff before installing.")
+    if added:
+        print(f"Added upstream skills: {', '.join(added)}")
+    if removed:
+        print(f"Removed upstream skills (remove from global stores if installed): {', '.join(removed)}")
 
 
 def install_locked(agents):
@@ -77,14 +85,23 @@ def install_locked(agents):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--agent", choices=AGENTS, action="append", help="installation target (repeatable; default: codex)")
+    mode.add_argument(
+        "--agent",
+        choices=(*AGENTS, "all"),
+        action="append",
+        help="installation target (repeatable, or 'all'; default: codex)",
+    )
     mode.add_argument("--refresh-lock", action="store_true", help="resolve the upstream selections without installing global skills")
     args = parser.parse_args()
 
     if args.refresh_lock:
         refresh_lock()
     else:
-        install_locked(args.agent or ["codex"])
+        requested = args.agent or ["codex"]
+        agents = list(dict.fromkeys(
+            agent for item in requested for agent in (AGENTS if item == "all" else (item,))
+        ))
+        install_locked(agents)
 
 
 if __name__ == "__main__":

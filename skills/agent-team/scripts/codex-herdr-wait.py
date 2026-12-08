@@ -13,7 +13,7 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
-from websockets.sync.client import unix_connect
+from websockets.sync.client import unix_connect  # type: ignore[import-not-found]
 
 
 def write_json(path, value):
@@ -130,7 +130,8 @@ def prepare(args):
     try:
         thread = rpc.thread(thread_id)
         active = [turn for turn in thread["turns"] if turn["status"] == "inProgress"]
-        if len(active) != 1 or latest(thread)["id"] != active[0]["id"]:
+        current = latest(thread)
+        if len(active) != 1 or current is None or current["id"] != active[0]["id"]:
             raise RuntimeError("Expected exactly one current inProgress director turn")
         turn_id = active[0]["id"]
         if args.turn_id and args.turn_id != turn_id:

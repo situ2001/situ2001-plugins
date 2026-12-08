@@ -7,39 +7,30 @@ The Claude Code marketplace is named `situ2001-plugins`; Codex uses the personal
 marketplace name from `~/.agents/plugins/marketplace.json`. Both use the
 `situ2001:` skill namespace.
 
-## Claude Code
+## Install and refresh
+
+From a Git checkout with `python3` and your target agent CLIs (`codex`, `claude`,
+`agy`) on `PATH`:
 
 ```bash
-claude --plugin-dir .
+# First-time setup (registers local marketplaces, installs plugin + locked third-party skills)
+python3 scripts/sync-plugin.py --setup --agent all --third-party
+
+# Routine refresh for all detected CLIs on PATH
+python3 scripts/sync-plugin.py
+
+# Target specific clients or validate without installing
+python3 scripts/sync-plugin.py --agent codex --agent antigravity-cli
+python3 scripts/sync-plugin.py --validate-only
 ```
 
-Or inside a session: `/plugin` → install from folder.
+Client-specific notes:
 
-## Codex
+- **Codex:** review and trust hooks with `/hooks`, then start a new Codex task to load updates.
+- **Claude Code:** restart Claude Code after updating a persistent installation. For temporary live-directory testing without installing, run `claude --plugin-dir .`.
+- **Antigravity CLI:** start a new `agy` conversation after refreshing. Invoke bundled skills with `/<skill-name>`. Antigravity runs the ripgrep and deletion guards before shell commands; skills requiring Codex or Claude Code still need those clients.
 
-Run this command from a Git checkout with `python3`, `git`, `codex`, and `claude`
-on your `PATH` to configure the personal marketplace and install the plugin.
-
-```bash
-python3 scripts/refresh-codex-plugin.py --setup-marketplace
-```
-
-Review and trust the hooks with `/hooks`. For routine updates, see the
-[plugin refresh commands](AGENTS.md#update-and-refresh-the-plugin).
-
-## Antigravity CLI
-
-With `agy` and `python3` on your `PATH`, install from the checkout:
-
-```bash
-agy plugin install "$PWD"
-agy plugin list
-```
-
-Start a new `agy` conversation. Invoke bundled skills with `/<skill-name>`.
-Skills that require Codex or Claude Code still need those clients.
-
-Antigravity runs the ripgrep and deletion guards before shell commands.
+For contributor release and commit order, see [AGENTS.md](AGENTS.md#update-and-refresh-the-plugin).
 
 ## Third-party skills
 
@@ -48,23 +39,24 @@ With `python3` and `npx` on your `PATH`, install the versions pinned in
 
 ```bash
 python3 scripts/install-third-party-skills.py
-python3 scripts/install-third-party-skills.py --agent codex --agent claude-code --agent antigravity-cli
+python3 scripts/install-third-party-skills.py --agent all
 ```
 
-The default target is Codex. Use repeatable `--agent` flags to select clients.
-Installation replaces existing copies of the locked skills and leaves other
-skills installed. It runs only when you call the script.
+The default target is Codex. Use repeatable `--agent` flags (`codex`,
+`claude-code`, `antigravity-cli`, or `all`) to select clients. Installation
+replaces existing copies of the locked skills and leaves other skills installed.
+It runs only when you call the script.
 
-To update the selections to their current upstream versions, run
+To update selections to their current upstream versions, run
 `python3 scripts/install-third-party-skills.py --refresh-lock` and review the
-lockfile diff. Refreshing the lock does not change your global skills.
+lockfile diff (including any added or removed skills reported by the script).
+Refreshing the lock does not change your global skills.
 
 ## Coding guidance reminders
 
 `SessionStart` injects a short decision-point prompt from
 `hooks/docs/apply-guidance.md`, followed by `hooks/docs/software-design.md`,
-`hooks/docs/how-to-design-ui.md`,
-`hooks/docs/avoid-speculative-defensiveness.md`,
+`hooks/docs/how-to-design-ui.md`, `hooks/docs/avoid-speculative-defensiveness.md`,
 `hooks/docs/mutual-trust-and-honest-collaboration.md`,
 `hooks/docs/english-terminology.md`, and `hooks/docs/clear-writing.md`
 in that order at startup. Codex and Claude Code also inject on resume and

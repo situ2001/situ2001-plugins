@@ -1,6 +1,6 @@
 # Herdr runtime
 
-Read and follow the official `herdr` skill (from the catalog, `~/.agents/skills/herdr/SKILL.md`, or `herdr --skill` if not installed; [setup-my-skills](../../setup-my-skills/SKILL.md) installs/refreshes it when requested). The official skill owns CLI discovery and command semantics; this reference tracks delivery-specific commands and gotchas.
+Read and follow the official `herdr` skill (from the catalog, `~/.agents/skills/herdr/SKILL.md`, or `herdr --skill` if not installed; [setup-situ2001-plugins](../../setup-situ2001-plugins/SKILL.md) installs/refreshes it when requested). The official skill owns CLI discovery and command semantics; this reference tracks delivery-specific commands and gotchas.
 
 ## Create and launch
 

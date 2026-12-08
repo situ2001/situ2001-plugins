@@ -14,7 +14,7 @@ import threading
 import time
 import unittest
 
-from websockets.sync.server import unix_serve
+from websockets.sync.server import unix_serve  # type: ignore[import-not-found]
 
 
 CLI = Path(__file__).resolve().parents[1] / "scripts/codex-herdr-wait.py"
@@ -123,7 +123,9 @@ class CLITest(unittest.TestCase):
                     if method == 'thread/read':
                         self.assertTrue(message['params']['includeTurns'])
                         interrupted = (self.root / 'interrupted').exists()
-                        turns = [{'id': TURN, 'status': 'interrupted' if interrupted else 'inProgress'}]
+                        turns: list[dict[str, object]] = [
+                            {'id': TURN, 'status': 'interrupted' if interrupted else 'inProgress'}
+                        ]
                         if (self.root / 'new-turn').exists():
                             turns.append({'id': 'user-new-turn', 'status': self.config.get('new_status', 'inProgress')})
                         value = {'thread': {'id': THREAD, 'turns': turns,

@@ -11,6 +11,7 @@ from unittest.mock import patch
 SPEC = importlib.util.spec_from_file_location(
     "reminder", Path(__file__).with_name("remind-coding-guidance.py")
 )
+assert SPEC is not None and SPEC.loader is not None
 reminder = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(reminder)
 
@@ -31,7 +32,7 @@ def injected(text, role="developer"):
     }}
 
 
-def marker(tokens="unknown"):
+def marker(tokens: int | str = "unknown"):
     return f"<!-- situ2001:coding-guidance input_tokens={tokens} -->\n"
 
 

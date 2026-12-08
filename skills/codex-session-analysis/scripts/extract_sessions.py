@@ -21,6 +21,7 @@ def rollout_stream(path):
         # Stream with the installed CLI; a corrupt archive must fail the extraction.
         with subprocess.Popen(["zstd", "-dc", "--", str(path)], stdout=subprocess.PIPE,
                               text=True, encoding="utf-8") as process:
+            assert process.stdout is not None
             try:
                 yield process.stdout
             finally:
@@ -136,8 +137,9 @@ def summarize(path, records, meta, baseline, terminal, trace):
         usage["cache_hit_ratio"] = cached / inp if inp and cached is not None else None
         if cached is not None and cached > inp:
             warnings.append("Cached input exceeds input; inspect metering schema.")
-        if all(usage.get(k) is not None for k in ("input_tokens", "output_tokens", "total_tokens")):
-            if usage["total_tokens"] != inp + usage["output_tokens"]:
+        out_tokens, total_tokens = usage.get("output_tokens"), usage.get("total_tokens")
+        if out_tokens is not None and total_tokens is not None:
+            if total_tokens != inp + out_tokens:
                 warnings.append("Total differs from input plus output.")
     calls = [r for r in records if r["payload"].get("type") in
              ("function_call", "custom_tool_call")]
