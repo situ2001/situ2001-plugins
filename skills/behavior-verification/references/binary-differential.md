@@ -1,45 +1,31 @@
 # Original binary differential checks
 
-Use original executable code as a compatibility baseline when recovering firmware/library semantics or comparing an emulator or HLE implementation. Original-code agreement establishes the selected behavior under the supplied state and boundary substitutions; it does not establish hardware fidelity or correctness of the original product.
+Use unmodified original code as a compatibility baseline when recovering firmware/library ABI or comparing an emulator/HLE. Agreement proves parity for the supplied state and boundary substitutions, not hardware fidelity or original-product correctness.
 
-## Build the evidence chain
+## Evidence chain
 
-Follow the links needed for the disputed interface:
-
-1. Identify the application wrapper or caller and the interface number it selects.
-2. Locate the dispatch entry and its actual target in the original binary.
-3. Inspect the implementation and relevant callers to recover argument layout, signedness, return convention, and memory effects.
+1. Identify the caller/wrapper and selected interface number.
+2. Locate the dispatch entry and actual target in the original binary.
+3. Recover argument layout, signedness, return convention, and memory effects from caller/callee data flow (not stale register snapshots or symbol names alone).
 4. Execute the unmodified original path with controlled inputs and record its effects.
-5. Run the candidate implementation with equivalent inputs/state and compare the relevant observations.
+5. Run the candidate implementation with equivalent initial state and compare observations.
 
-Keep addresses and evidence for each link. Register snapshots can contain stale values; use caller/callee data flow before inferring argument count. A symbol name or a dispatch branch alone is insufficient evidence of ABI semantics.
+Record binary hashes, extraction identity, load/relocation addresses, endianness, ISA/runtime, entry/return addresses, and initial registers, stack, mapped memory, and globals.
 
-Record original image/code hashes, extraction identity, load and relocation addresses, endianness, ISA/runtime, and entry/return locations. Preserve the initial registers, stack, mapped memory, structures, and global state needed to repeat the case. Establish calling-convention details from the original path rather than assuming a host function signature.
+## Boundaries and unknown behavior
 
-## Control the boundary without answering the question for it
+- Keep the original function and relevant callees unmodified. List intercepted helpers, MMIO accesses, or host services with their supplied values and excluded behavior (e.g., stubbing GPU helpers may verify geometry/frame selection while leaving pixel conversion unverified).
+- Compare return codes, relevant memory/flags, output buffers, and consequential calls/events with reset state between runs; a matching return code can hide a wrong file offset or omitted memory write.
+- Treat unimplemented instructions, device transitions, or unknown register reads as unresolved boundaries: stop and preserve the diagnostic rather than inventing success values.
 
-Keep the original function and relevant callees unmodified. List intercepted helpers, MMIO accesses, or host services with their supplied inputs/results and the behavior those replacements exclude. For example, executing an original file-position routine with fixed drive-validity helpers can establish its offset/position rules while leaving real filesystem coordination untested.
+## Complete replay inputs and coverage claims
 
-Observe return registers or error codes, relevant memory regions and flags, output pixels or buffers, and consequential calls/events. Compare effects with equivalent initial state, including reset state between runs. A matching return code can hide a wrong file position, omitted memory write, or missing event.
-
-When GPU helpers are intercepted, original control-flow execution may establish frame selection, geometry, or blend endpoints while leaving pixel conversion unverified. Compare actual pixel buffers only when that execution path produces them; a presented screenshot does not by itself establish intermediate GPU behavior or physical display output.
-
-Keep unknown behavior explicit. An unimplemented instruction, device transition, or unknown register read is an unresolved execution boundary. Supply success/completion values only when supported by the device contract or measured original behavior; otherwise stop and preserve the diagnostic. Failures from invented completion values cannot explain the original device.
-
-## Preserve complete replay inputs
-
-A syscall or allocation trace may reproduce one subsystem without reproducing the application history that created it. Record external inputs needed for the intended replay: touch/key actions and coordinates, virtual-clock advances, message delivery, resource contents, random/RTC state, and host completions as applicable. Preserve capture order and identify omitted inputs.
-
-If an old trace lacks touch events, label a successful allocation replay as an allocation check. A newly recorded interaction can exercise a similar flow but cannot be called exact replay of the missing history. Use the actual user journey when the reported failure depends on reaching a particular state.
-
-## Report coverage by the claim it supports
+Preserve capture-ordered external inputs required for exact replay (touch/key coords, virtual-clock advances, messages, resources, RNG/RTC, host completions). Do not call a syscall/allocation trace lacking touch events an exact user-journey replay.
 
 | Evidence | Supported claim |
 | --- | --- |
 | Wrapper/interface inventory | Interfaces discovered in the inspected corpus |
 | Dispatcher contains a branch | A routing path exists |
-| Original application reaches startup/queue | That entry path ran under the tested environment |
-| Original/candidate comparison of selected cases | Agreement for those inputs, states, and observed effects |
-| Application interaction through the intended runtime | The recorded flow worked through the exercised integrations |
-
-Keep these results separate. Inventory totals, handlers present, or startup counts do not establish every parameter, blocking behavior, device mode, or application feature. Report differences and unsupported modes next to the relevant interface, together with commands and artifacts for the controlled original-code cases.
+| App reaches startup/queue | Entry path ran under the tested environment |
+| Original/candidate comparison | Parity for those inputs, states, and observed effects |
+| App interaction in target runtime | Recorded flow worked through exercised integrations |

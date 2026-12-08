@@ -1,6 +1,7 @@
 ---
 name: setup-my-skills
 description: Check and refresh my selected third-party skills for Codex, with Claude Code installation when applicable.
+disable-model-invocation: true
 ---
 
 # Setup My Skills

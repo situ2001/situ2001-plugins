@@ -1,6 +1,7 @@
 ---
 name: setup-situ2001-plugins
 description: Install or refresh the situ2001 plugin and its selected third-party skills for Codex and Claude Code.
+disable-model-invocation: true
 ---
 
 # Setup situ2001 plugins

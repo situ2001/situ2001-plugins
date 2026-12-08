@@ -5,23 +5,25 @@ description: Add or remove temporary frontend demo modes, with local data and pr
 
 # Frontend Demo Preview
 
-Use this skill for temporary frontend previews that work without authentication, client-host APIs, or live backend data, and for removing their demo code before delivery.
+Use for temporary frontend previews that run without authentication, client-host APIs, or live backend data, and for removing demo code before delivery.
 
-## Core outcome
+## Core outcome and boundaries
 
-Render the real page and component tree with an explicit switch (usually `?demo=1`). Centralize the switch, fixtures, and preview functions in a project-local Demo module, then explicitly import it at the few integration points that need it. Those references make later removal discoverable. The demo path is for visual and interaction preview, not authorization simulation or production behavior.
+Render the real page and component tree behind an explicit switch (usually `?demo=1`). Centralize the switch, fixtures, and preview actions in one project-local Demo module, explicitly imported at the few integration points that need it so later removal is discoverable.
 
-## Choose the operation
+- Make every temporary behavior traceable to the Demo module; avoid unmarked edits to production defaults, ownership rules, or component behavior that survive deletion without a type error.
+- Demo clicks use local behavior or clearly labeled unavailable results—never production writes.
+- Preserve production request contracts and authorization; keep the module within the project's ownership boundary rather than modifying shared libraries for one page.
 
-- Before adding or changing a demo, read [references/add-demo.md](references/add-demo.md) for initialization, import-time effects, fixtures, and preview actions.
-- Before removing a demo, read [references/remove-demo.md](references/remove-demo.md) for scoped deletion and cleanup of integration points.
+## Adding or changing a demo
 
-## Reversibility and code boundaries
+Read [references/add-demo.md](references/add-demo.md) for initialization, import-time effects, fixtures, and preview actions. Verify the demo uses local data and safe preview actions while the page without the flag keeps normal initialization.
 
-- Make each temporary behavior traceable to the Demo module. Avoid unmarked changes to production defaults, ownership rules, or component behavior merely to improve a preview; those changes survive deletion without a type error.
-- Demo clicks use local behavior or clearly labeled unavailable results, never production writes.
-- Preserve production request contracts and authorization. Keep the module within the project's ownership boundary; avoid changes to shared libraries for a single page.
+## Removing a demo
 
-## Verification and completion
+1. Establish the requested scope (and diff base when given). Identify the Demo module, its imports, supporting assets, and demo-only props/actions; preserve pre-existing demos outside scope.
+2. Delete the scoped Demo module, then remove its imports so remaining `Demo` identifiers surface in type checking.
+3. Run type check and reference search (required for JS or files outside type-check coverage) to remove complete demo branches, supporting props/actions, and unused assets. In mixed conditions, retain production terms (`Demo.enabled || isShareView` → `isShareView`). Never silence errors with `any`, ignore comments, or stubs.
+4. Inspect the diff for changes type checking cannot catch (altered defaults, inline fixtures, magic query flags, skipped effects, preview DOM/styles).
 
-After adding, verify that the demo uses local data and safe preview actions, while the page without the flag retains its normal initialization. After removal, verify that scoped demo references and behavior are gone and production paths remain intact. Run the repository's type check/lint commands and inspect the diff in either case. Reference search is also required for JavaScript or files outside the type check's coverage. Respect repository restrictions on starting a dev server and report code-level verification limits when runtime verification is unavailable.
+Run the repository's type check/lint commands and inspect the diff in both workflows. Respect repository restrictions on starting a dev server and report runtime verification limits when unavailable.

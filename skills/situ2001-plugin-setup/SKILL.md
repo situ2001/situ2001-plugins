@@ -1,6 +1,7 @@
 ---
 name: situ2001-plugin-setup
 description: Install or refresh the situ2001 plugin for Codex and Claude Code from an existing local directory or marketplace.
+disable-model-invocation: true
 ---
 
 # Situ2001 Plugin Setup

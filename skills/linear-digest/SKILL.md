@@ -7,15 +7,14 @@ description: Consolidate confirmed Linear context into its owning Issue descript
 
 On every invocation, read the shared [Linear Requirement workflow](../linear-recall/references/workflow.md) in full before proceeding, and follow it throughout.
 
-1. Read the complete current Handoff and relevant descriptions and comments for each selected Requirement. Include current conversation decisions and work evidence; inspect sources when their claims matter.
-2. Reconcile confirmed increments using shared ownership, the focus and closure rules, and the context-retention rules below: task requirements into Issue descriptions; shared navigation and global constraints into Handoff. Keep unknown facts distinct from active work; a stopped question must not silently become a new task.
-3. Apply routine consolidation under the user's Digest authorization. Ask before resolving judgments that change goal or scope. Issue completion does not adopt every discussion claim. Add comments only for useful context not already recorded.
-4. Save using the shared write rules. Report meaningful changes, links and remaining decisions. If the baselines already reflect the confirmed context, report no changes; no new Issue or summary comment is needed merely to mark Digest.
+1. Read the complete current Handoff and relevant descriptions and comments for each selected Requirement, including current conversation decisions and work evidence (inspect sources when claims matter).
+2. Reconcile confirmed increments under shared ownership, focus/closure rules, and the retention rules below: task requirements into Issue descriptions; shared navigation and global constraints into Handoff. Keep unknown facts distinct from active work; a stopped question must not silently become a new task.
+3. Apply routine consolidation under Digest authorization; ask before resolving judgments that change goal or scope. Issue completion does not adopt every discussion claim. Add comments only for useful unrecorded context.
+4. Save under shared write rules and report meaningful changes, links, and remaining decisions. If baselines already match confirmed context, report no changes without creating a marker Issue or summary comment.
 
-## Preserve continuation context
+## Retention rules
 
-- Preserve background, constraints and decision rationale that a fresh agent needs to understand the goal and make sound decisions, even beyond the immediate next step. Absence from recent discussion does not make a topic obsolete.
-- Merge, rewrite or omit inherited baseline content according to its relevance to continuation. Retain relevant rejected alternatives and deferred questions with what would settle them; an unresolved question alone does not require retention. Completed logs and temporary investigation details need not enter the baseline when they no longer affect decisions. Existing comments remain history; omitted baseline material needs no separate archive solely for preservation.
-- Before replacing background with a path or URL, verify that the artifact contains it and identify the reading location. Save needed context found only in conversation or temporary handoffs into its owning Linear record; preserve relevant primary-source links. Follow known sources to fill material gaps and state what could not be checked.
-- Separate agreed requirements, historical proposals, observed implementation and assumptions; record material conflicts. Distinguish enduring background from operational snapshots that need rechecking. Keep task progress and evidence with the owning Issue rather than gathering everything into Handoff.
-- Compare the reconciled records with the previous baseline and relevant increments: can a fresh agent recover the needed background, decisions and constraints through these records and their verified references?
+- Keep enduring background, constraints, rationale, relevant rejected alternatives, and deferred questions with what would settle them—absence from recent turns does not make context obsolete. Drop completed logs, temporary investigations, and irrelevant open questions (existing comments remain history; no archive needed).
+- Verify an artifact contains the relevant background before replacing inline text with a link and reading location. Move chat-only or temporary-handoff context into its owning Linear record; state what could not be checked.
+- Distinguish agreed requirements, proposals, observed implementation, assumptions, and enduring background vs. snapshots to recheck; record material conflicts. Keep task progress and evidence on the owning Issue, not Handoff.
+- Check the reconciled records against the prior baseline and increments: can a fresh agent recover all needed background, decisions, and constraints from these records and their verified links?

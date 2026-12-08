@@ -1,6 +1,7 @@
 ---
 name: split-delivery
 description: Organize existing mixed changes into cohesive commits or branches that can be reviewed and adopted separately. Use for staged and unstaged work or splitting existing commits, including dependent branches; not for implementing new work or merely writing a PR description.
+disable-model-invocation: true
 ---
 
 # Split Delivery

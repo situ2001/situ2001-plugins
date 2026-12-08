@@ -5,47 +5,26 @@ description: Dispatch Claude Code or Codex through Herdr with personal startup s
 
 # Situ2001 Herdr
 
-Use this skill to choose an agent and its startup settings, then invoke `$herdr` to perform the requested work.
+Choose the agent and personal startup settings below, then follow the installed `$herdr` skill to execute the task.
 
 ## Resolve the launch choice
 
-Before creating a pane or starting an agent, resolve the following from the user's request and established conversation choices:
+Resolve from the request and established conversation context before creating a pane:
 
-- **Agent:** `claude` or `codex`. If unspecified, ask which one to use.
-- **Codex profile (optional):** use the user's explicit profile choice first. If unspecified, try to extract the current profile from established conversation context or the current Codex process's startup arguments (`--profile` or `-p`), inspecting the process ancestry when needed. Preserve the resolved name exactly and pass it as one shell argument. If no profile is established, launch without `--profile` and proceed without asking for a profile. An explicit request to omit a profile takes precedence over inheritance.
+- **Agent:** `claude` or `codex` (ask if unspecified; launch both with their respective settings if both are requested).
+- **Codex profile (optional):** use an explicit profile first; otherwise inherit `--profile`/`-p` from established context or the current Codex process ancestry, preserving the name as one shell argument. If none is found, launch without `--profile` without asking. An explicit request to omit a profile overrides inheritance.
 
-An explicit request for both agents launches each with its own settings. A request to continue work with an existing named agent uses that agent; these settings apply to new launches.
+Continuing an existing named agent reuses that agent; startup settings apply only to new launches.
 
-## Invoke Herdr and launch
+## Launch and dispatch
 
-Load and follow the installed `$herdr` skill before issuing Herdr control commands. It owns the environment check, CLI discovery, pane layout, identity and lifecycle handling, prompt submission, and output retrieval. If the dependency is unavailable, report that it must be installed before dispatching.
-
-Follow its sibling-pane workflow in the current tab and working directory, preserving focus with `--no-focus`. Read the pane ID from the creation response and choose a unique live agent name. Supply the native startup arguments after Herdr's `--` separator:
-
-### Claude Code
-
-Launch in auto mode, equivalent to `claude --permission-mode auto`:
+Load `$herdr` before issuing Herdr commands (it owns environment checks, CLI discovery, pane layout, lifecycle, prompting, and output retrieval; report if unavailable). Follow its sibling-pane workflow in the current tab and working directory with `--no-focus`, read the returned pane ID, pick a unique live agent name, and pass native startup flags after `--` (shell-quote actual values; do not ask for extra confirmation for these flags):
 
 ```bash
+# Claude Code (auto mode):
 herdr agent start <agent-name> --kind claude --pane <returned-pane-id> -- --permission-mode auto
+# Codex (yolo mode; add --profile <profile_name> when resolved):
+herdr agent start <agent-name> --kind codex --pane <returned-pane-id> -- --yolo [--profile <profile_name>]
 ```
 
-### Codex
-
-When a profile is resolved, launch with it, equivalent to `codex --yolo --profile <profile_name>`:
-
-```bash
-herdr agent start <agent-name> --kind codex --pane <returned-pane-id> -- --yolo --profile <profile_name>
-```
-
-Otherwise launch with `codex --yolo`:
-
-```bash
-herdr agent start <agent-name> --kind codex --pane <returned-pane-id> -- --yolo
-```
-
-The angle-bracket values are placeholders; shell-quote actual values when constructing the command. Use the selected mode directly without requesting another confirmation solely for these startup flags.
-
-## Dispatch and return the result
-
-Once Herdr reports the agent ready, submit the user's task through `herdr agent prompt` and follow `$herdr` for waiting and reading the response. Carry the task's scope and constraints into the prompt. Return the agent's conclusion to the user, identifying the agent and any unresolved blocker. Completion requires reading the response, not merely successful prompt submission.
+Once Herdr reports the agent ready, send the scoped task and constraints via `herdr agent prompt`, wait and read the response per `$herdr`, and return the conclusion with the agent name and any unresolved blocker. Completion requires reading the response, not merely submitting the prompt.

@@ -5,48 +5,36 @@ description: Measure the performance and CPU, GPU, memory, or network cost of a 
 
 # Benchmark Workload
 
-Measure the workload the user actually cares about, with repeatable inputs and clearly defined metrics. Produce observations that support a decision without assuming a performance fault or introducing optimizations as part of measurement.
+Measure the workload the user cares about with repeatable inputs and well-defined metrics. Support a decision without assuming a fault or changing production code as part of measurement.
 
 ## Define the measurement
 
-Establish the operation, input, execution target, and question from the request and available project context. Choose metrics that answer it: startup or end-to-end latency, throughput, interaction timing, CPU time or utilization, GPU activity, memory, transfer bytes, or energy when observable.
+Establish the operation, input, target, and question. Choose metrics that answer it (latency, throughput, interaction timing, CPU, GPU, memory, transfer bytes, energy) and define each metric's unit, scope (process, process tree, device, whole host), aggregation (peak, mean, total), and completion event (useful result, not launch/enqueue).
 
-Define each metric's unit, scope, and observation window. Distinguish process, process tree, device, and whole-machine measurements; peaks, averages, and accumulated totals answer different questions. Define the completion event so timing ends on the useful result rather than merely on a launch or enqueue operation.
-
-Record the source revision and relevant local changes, build mode, command, runtime and tool versions, hardware, execution backend, and consequential settings. Preserve input identity, such as dataset, model weights, text, resolution, or concurrency. Verify which artifact or service is actually executed, especially when comparing checkouts or deployed variants.
-
-This step is complete when the workload, metrics, source state, and completion event are reproducible. Resolve missing information that would materially change the benchmark; state reasonable assumptions for the rest.
+Record source revision/local changes, build mode, command, runtime/tool versions, hardware, execution backend, consequential settings, and input identity (dataset, weights, resolution, concurrency). Verify which artifact or service actually executes. Resolve missing requirements that would materially change the benchmark; state assumptions for the rest.
 
 ## Prepare observation
 
-Prefer existing benchmark commands and available profiling tools. Add a focused temporary runner when necessary to invoke the real path and capture results. Keep workload execution and measurement overhead distinguishable. Use real dependencies required by the question; disclose fixtures and substitutions and what they exclude.
+Prefer existing benchmark commands and profiling tools; add a focused temporary runner only when needed. Keep execution and measurement overhead distinguishable, keep required dependencies real, and disclose fixtures/substitutions and what they exclude.
 
-Separate cold startup, initialization or model loading, warm execution, and sustained operation when relevant. State the cache and warm-up conditions rather than blending these phases into one figure. Keep comparison variants on comparable inputs and settings; vary run order when drift could affect the conclusion.
+Separate cold startup, initialization/loading, warm execution, and sustained phases; state cache and warm-up conditions explicitly. Match inputs/settings across variants and vary run order when drift matters. Choose run count, sampling interval, and duration from variability and the decision being made (state the rationale), and arrange cleanup for owned processes and monitors.
 
-Choose run count, sampling interval, and duration from workload variability, metric resolution, the user's constraints, and the decision being made. State the rationale; there is no universal fixed run count or measurement window. Arrange cleanup for owned processes and monitors.
-
-Read only the guides relevant to the measurement:
+Read only the guides relevant to the workload:
 
 - [Scheduling and asynchronous pipelines](references/scheduling-and-async.md): virtual progress, responsiveness, queues, or frame delivery.
-- [Profiling](references/profiling.md): sampling, injected probes, or attributing a measured difference to a hotspot.
-- [Resource use](references/resource-use.md): process groups, CPU accounting, memory, GPU activity, or observation overhead.
-- [Web delivery and artifact size](references/web-and-artifact-size.md): route assets, network transfer, page readiness, or native/package size.
+- [Profiling](references/profiling.md): sampling, injected probes, or hotspot attribution.
+- [Resource use](references/resource-use.md): process groups, CPU accounting, memory, GPU activity, or observer overhead.
+- [Web delivery and artifact size](references/web-and-artifact-size.md): route assets, transfer, page readiness, or native/package size.
 - [Inference](references/inference.md): stage/backend comparisons, generation, or model/cache lifecycle.
-
-This step is complete when the instruments can observe the chosen operation at the claimed scope, with their relevant limitations understood.
 
 ## Run and preserve results
 
-Execute the real workload and verify it reaches the intended result. A fast failed operation is a failed run, not a performance result. Retain per-run measurements, status, commands, and consequential diagnostics in a machine-readable form suited to the tools. Save useful traces or profiles when they support interpretation.
+Execute the real workload and verify it reaches the intended result—a fast failure is a failed run, not a performance result. Retain per-run measurements, status, commands, diagnostics, and relevant profiles in machine-readable form.
 
-For comparisons, run baseline and candidate under the defined conditions. Record changes in environment, inputs, cache state, background load, or thermal conditions that affect comparability. Keep failed or interrupted runs visible with their reasons; explain exclusions from aggregates. When a measurement tool is unavailable, report the unavailable metric and the observations that remain possible rather than presenting a proxy as that metric.
-
-Stop when the observations answer the stated question at the required resolution. If noise prevents that conclusion, refine the relevant measurement or report the unresolved boundary. Clean up owned resources while retaining repeatable commands and raw results.
+Record environmental/cache/load/thermal shifts that affect comparability. Keep failed or interrupted runs visible and explain exclusions from aggregates. When a metric tool is unavailable, report the gap instead of substituting a proxy. Stop once observations resolve the question; clean up owned resources while keeping raw results and repeat commands.
 
 ## Interpret and deliver
 
-Report per-run results before useful aggregates, with spread when repeated runs differ. Compute changes from unrounded values and name the denominator. Keep cold and warm results, distinct metric scopes, and mismatched variants separate.
+Report per-run results before aggregates, with spread when runs vary. Compute deltas from unrounded values and state the denominator. Keep cold/warm phases, distinct metric scopes, and mismatched variants separate.
 
-Separate observed differences from causal explanations. A smaller transfer or lower elapsed time establishes that result under the measured conditions; attribute it to a mechanism only when traces, profiles, or a controlled comparison support the claim. Optimization proposals may follow the evidence when requested, but measuring a workload does not authorize changing its implementation.
-
-Finish with the result, comparison conditions, repeat command, raw-result or trace paths, and material limits. Completion requires successful workload outputs, attributable measurements for the claimed scope, explained failures, and enough evidence to repeat the measurement. Keep conclusions within the tested inputs and environment.
+Separate observed differences from causal claims: attribute a speedup to a mechanism only when profiles, traces, or a controlled comparison support it. Deliver the result, comparison conditions, repeat command, raw/trace paths, and material limits within the tested inputs and environment.

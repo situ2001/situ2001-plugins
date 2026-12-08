@@ -1,6 +1,7 @@
 ---
 name: dispatch-agent
 description: Dispatch a subagent to carry out the user's instruction when the work can be delegated as a self-contained task.
+disable-model-invocation: true
 ---
 
 # Dispatch Agent

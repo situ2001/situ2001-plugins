@@ -1,31 +1,19 @@
 # Inference and generated output
 
-Use for backend selection, model stages, startup/cache comparisons, and end-to-end generation such as TTS.
+Use for backend selection, model stages, startup/cache comparisons, and end-to-end generation (e.g., TTS).
 
-## Align the measured operation
+## Stage boundaries and settings
 
-Preserve model/weights identity, input tensors or their hashes, preprocessing, precision, thread configuration, and the actual execution provider/device. Compare an individual stage on the same input before selecting its backend; an encoder's GPU advantage need not apply to an autoregressive loop or the complete pipeline.
+- Preserve weights identity, input tensor hashes, preprocessing, precision, thread settings, and actual execution provider/device. Benchmark individual stages on identical inputs before choosing backends—an encoder's GPU win need not carry to an autoregressive loop or full pipeline.
+- Define stage boundaries explicitly (decode, resampling, tokenization, reference prep, synthesis, encoding, transport, I/O) and keep stage vs. full-pipeline results separate.
+- Inspect effective generation settings beyond top-level config (sampling/greedy, repetition penalty, EOS, text splitting, speed); a Top-1 setting alone does not guarantee equivalent rules.
 
-Trace the application's real stage boundaries. Include or exclude decode, resampling, tokenization, reference preparation, synthesis, encoding, transport, file output, and validation explicitly. Two similarly named stages may cover different work. Keep the component result and full-pipeline result distinct.
+## Lifecycle, sync, and output validity
 
-For generation, inspect effective implementation settings as well as configuration: sampling/greedy rules, repetition penalties, EOS, text splitting, speed, and limits that already belong to the workload. A Top-1 setting alone does not establish equivalent generation rules. Preserve remaining differences with the result.
+- Separate loading/session creation, first execution, reused-session execution, and full output readiness. State which caches survive each reset (next call, reload, worker restart, process relaunch; note warm OS file caches).
+- For async backends, synchronize or read back at the chosen boundary and state whether timing covers submission, device completion, or CPU-readable output.
+- Verify output outside the performance timer (token count/hash, tensor values, or for audio: duration, sample rate/channels, decodable nonempty samples). Hash identity does not prove perceptual quality; state if resource sampling still includes verification.
 
-## Separate lifecycle phases
+## Varying generation lengths
 
-Record loading/session creation, first execution, reused-session execution, and full output readiness separately. Describe which caches survive each reset: another call, page reload, worker recreation, model session rebuild, or process relaunch. Fresh processes may still use warm OS file caches.
-
-Use comparable reset boundaries across variants. Service-ready time and first synthesis including initialization are different operations; present them independently unless their boundaries are aligned. Preserve warmup runs as a separate phase rather than silently treating them as unsuccessful measurements.
-
-## Observe device completion and output
-
-For asynchronous backends, use the API's completion contract and synchronize or read back where required by the chosen boundary. Record whether the timer includes a CPU-readable result, device-only completion, or merely submission. Include the relevant device synchronization when measuring an otherwise asynchronous stage.
-
-Check outputs with evidence appropriate to the operation: token count/hash, tensor values, deterministic intermediate hashes, or semantic equivalence when exact equality is not expected. For audio, retain duration, sample rate/channels, decodable nonempty samples, and artifact identity. Hash matches establish identity, not perceptual quality; audio validity alone does not establish equal quality.
-
-Keep correctness checks outside a performance timer when that matches the question, and say whether resource sampling still includes them. Preserve failed, empty, interrupted, and invalid-controller runs separately, including whether a useful output was ever completed.
-
-## Compare varying generation lengths
-
-Report total latency together with generated token count or audio duration. When useful, add throughput or real-time factor (`elapsed / output audio duration`), naming included silence or postprocessing. Different output lengths mean a total-time ratio is not an equal-output compute ratio. A normalized measure also retains generation/quality differences and does not erase them.
-
-Pair stage timing with end-to-end timing before explaining a speedup. A backend that is faster on one fixed tensor can incur session creation, transfers, messaging, or different generation behavior in the application. Keep the conclusion within the measured stages, lifecycle, outputs, and backend configuration.
+Report total latency alongside generated token count or audio duration (and throughput or real-time factor `elapsed / audio duration`, naming included silence/postprocessing). Different output lengths make raw total-time ratios non-equivalent, and normalized rates do not erase quality or generation differences. Pair stage timing with end-to-end timing before claiming an app-level speedup.
