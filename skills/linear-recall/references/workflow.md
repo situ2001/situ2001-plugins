@@ -21,6 +21,8 @@ Keep progress history in comments, not in the Issue description. On the owning I
 
 Descriptions and Handoff are baselines. Explicit confirmations in comments apply before Digest; proposals and linked sources do not become decisions merely by being recorded. Distinguish agreed intent, observed implementation and unresolved interpretation. Digest consolidates confirmed changes into their owning records, keeping comments as history.
 
+When Digest consolidates an Issue's comments, record or update a `Digest watermark: <ISO timestamp> (<commentId>)` footer at the end of that Issue's description using the latest incorporated comment. Advance the watermark only through comments actually reviewed. When reading an Issue's comments for current increments, process comments newer than its watermark (stop paginating `list_comments` once you reach the watermark comment or older timestamps); consult older comments only when historical provenance or raw evidence is needed.
+
 Keep local evidence local when requested. Record a base directory for relative paths and useful provenance: source identity, speakers/timestamps, commits and observation dates. Current source establishes current implementation; historical checks establish only what they checked.
 
 ## Focus and closure

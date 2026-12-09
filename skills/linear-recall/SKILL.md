@@ -14,5 +14,5 @@ Recall is read-only.
    - **Overview:** use `parentId` with `fields: ["id", "title", "status", "url"]` to discover sub-issues, then report open work as navigation, not a review of current decisions or progress.
    - **Selected Issue:** read it directly; leave siblings unopened unless needed.
    - **Topic:** use the lightweight index to find matching Issues, then read their descriptions.
-3. Read scoped comments when continuing work or answering questions about current requirements, decisions, progress or results; `get_issue` omits discussion. A question about the recorded description alone needs no comments. Follow pagination as needed. Expand Issues, dependencies and sources only as needed within the shared focus boundary.
+3. Read scoped comments when continuing work or answering questions about current requirements, decisions, progress or results; `get_issue` omits discussion. A question about the recorded description alone needs no comments. When an Issue carries a Digest watermark, follow pagination only through comments newer than it unless historical provenance is needed. Expand Issues, dependencies and sources only as needed within the shared focus boundary.
 4. Combine the baseline with confirmed increments. Explain material conflicts and unresolved judgments, citing relevant records. Stop when the question is answered.

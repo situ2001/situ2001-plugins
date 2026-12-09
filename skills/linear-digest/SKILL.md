@@ -7,10 +7,10 @@ description: Consolidate confirmed Linear context into its owning Issue descript
 
 On every invocation, read the shared [Linear Requirement workflow](../linear-recall/references/workflow.md) in full before proceeding, and follow it throughout.
 
-1. Read the complete current Handoff and relevant descriptions and comments for each selected Requirement, including current conversation decisions and work evidence (inspect sources when claims matter).
+1. Read the complete current Handoff, relevant descriptions, and comments newer than each Issue's Digest watermark (or all comments when absent), plus current conversation decisions and work evidence (inspect sources when claims matter).
 2. Reconcile confirmed increments under shared ownership, focus/closure rules, and the retention rules below: task requirements into Issue descriptions; shared navigation and global constraints into Handoff. Keep unknown facts distinct from active work; a stopped question must not silently become a new task.
 3. Apply routine consolidation under Digest authorization; ask before resolving judgments that change goal or scope. Issue completion does not adopt every discussion claim. Add comments only for useful unrecorded context.
-4. Save under shared write rules and report meaningful changes, links, and remaining decisions. If baselines already match confirmed context, report no changes without creating a marker Issue or summary comment.
+4. Save under shared write rules, updating each digested Issue's Digest watermark when its comments were incorporated, and report meaningful changes, links, and remaining decisions. If baselines already match confirmed context, report no changes without creating a marker Issue or summary comment.
 
 ## Retention rules
 
