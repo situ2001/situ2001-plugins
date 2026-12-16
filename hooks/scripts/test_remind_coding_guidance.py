@@ -49,10 +49,13 @@ def agy_usage(tokens, cached=0):
 
 
 class ReminderTests(unittest.TestCase):
-    def run_hook(self, records=(), event="UserPromptSubmit", source="startup"):
+    def run_hook(self, records=(), event="UserPromptSubmit", source="startup", *,
+                 model=None, plugin_root="PLUGIN_ROOT"):
         payload = {"hook_event_name": event, "source": source, "transcript_path": None}
+        if model is not None:
+            payload["model"] = model
         output = io.StringIO()
-        with patch.dict("os.environ", {"PLUGIN_ROOT": "/plugin"}, clear=True), \
+        with patch.dict("os.environ", {plugin_root: "/plugin"}, clear=True), \
                 patch.object(reminder, "transcript_records", return_value=iter(records)), \
                 patch("sys.stdin", io.StringIO(json.dumps(payload))), \
                 patch("sys.stdout", output):
@@ -134,6 +137,22 @@ class ReminderTests(unittest.TestCase):
         self.assertEqual(self.run_hook(records), "")
         records.append(usage(190_000))
         self.assertTrue(self.run_hook(records).startswith(marker(190_000)))
+
+    def test_codex_63_astra_skips_resume_and_interval_reminders(self):
+        records = [usage(20_000), usage(95_000)]
+        model = "gpt-6.3-astra"
+        self.assertEqual(self.run_hook(records, model=model), "")
+        output = self.run_hook(records, event="SessionStart", source="resume", model=model)
+        self.assertEqual(output, "")
+        for source in ("startup", "compact", "clear"):
+            with self.subTest(source=source):
+                output = self.run_hook(event="SessionStart", source=source, model=model)
+                self.assertTrue(output.startswith(marker()))
+        for other in ("gpt-6.3", "gpt-6.2-astra"):
+            with self.subTest(model=other):
+                self.assertIn("Reminder:", self.run_hook(records, model=other))
+        output = self.run_hook(records, model=model, plugin_root="CLAUDE_PLUGIN_ROOT")
+        self.assertIn("Reminder:", output)
 
     def test_jump_over_multiple_intervals_reminds_once(self):
         output = self.run_hook([injected(marker(30_000)), usage(300_000)])

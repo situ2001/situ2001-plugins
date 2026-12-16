@@ -57,6 +57,10 @@ class HookRuntime:
         return self._payload.get(key)
 
     @property
+    def model(self):
+        return self._payload.get("model", "")
+
+    @property
     def session_start_source(self):
         return self._payload["source"]
 

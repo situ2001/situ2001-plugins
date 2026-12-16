@@ -71,7 +71,9 @@ in that order at startup. Codex and Claude Code also inject on resume and
 after compaction.
 
 - **Codex and Claude Code:** `UserPromptSubmit` checks for 75,000 tokens of
-  input-context growth since the last injection.
+  input-context growth since the last injection. Codex skips both this check
+  and injection on resume when the active model name contains both `6.3`
+  and `astra` (case-insensitive).
 - **Antigravity CLI:** `PreInvocation` checks for 100,000 tokens of
   input-context growth since the last injection.
 

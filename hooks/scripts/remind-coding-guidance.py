@@ -118,6 +118,10 @@ def main():
     )
     assert event in ("SessionStart", reminder_event), event
     is_reminder = event == reminder_event
+    if hook.host is Host.CODEX and "6.3" in hook.model and "astra" in hook.model.lower():
+        if is_reminder or hook.session_start_source == "resume":
+            return
+
     if is_reminder:
         current, baseline = context_position(transcript_records(hook.transcript_path))
         if current is None or baseline is None or current - baseline < interval:
