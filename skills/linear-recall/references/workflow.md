@@ -1,25 +1,27 @@
 # Linear Requirement workflow
 
-## Linear MCP
+## Context model
 
-Use the connected Linear MCP and follow its live tool schemas and Markdown conventions.
+Working context is the current baseline plus activity since the last Digest.
 
-- Introspect and search: `DescribeEntityTypes`, `SearchEntities`, `ReadSkillGuide`
-- Read and activity: `RetrieveEntities`, `ListIssues`, `ListProjects`, `ListDocuments`, `QueryIssueActivity`
-- Write: `CreateIssue`, `UpdateIssue`, `BulkUpdateIssue`, `PostComment`, `EditComment`, `DeleteComment`, `CreateDocument`, `UpdateDocument`
+- Issue descriptions and the Handoff hold the baseline.
+- Comments and replies preserve intake, ideas, discussion, progress, and evidence.
+- The Timeline shows what changed, including comments, edits to the description, and changes to status, scope, and relationships.
+- Each Issue's Digest watermark marks how far Digest has reviewed and reconciled its activity.
+
+Triage captures new information. Recall reconstructs the current context. Digest updates the baseline. Preserve history in place and revisit it only to trace a decision, resolve ambiguity, or verify evidence.
 
 ## Ownership
 
 - **Parent Issue:** overall goal, scope, and an explicit link to the designated Handoff. Other Documents are supporting sources.
 - **Handoff:** shared navigation and project-wide constraints with necessary rationale. Link code entry points, requirements, designs, conversation records, transcripts, and resources, stating what each contains and when to read it. State consequential shared constraints directly. Keep task-specific sources and specifications with their Issue; use the parent's sub-issues as the work index instead of duplicating it in the Handoff. Reference maintained repository and skill guidance, retaining project-specific exceptions.
 - **Sub-issue:** an independently trackable outcome whose description holds consolidated objectives, scope, and acceptance criteria. Give a local contract one primary record and reference it from related Issues; affecting several tasks does not make it a global constraint.
-- **Comments:** the Issue's update history and discussion—intake, confirmations, progress, and evidence. Append by default; edit existing comments only when requested. Use parent discussion for intake whose task ownership is unresolved.
 
 ## Ticket scope
 
 An execution Issue is a vertical slice: one narrow, complete behavior demonstrable or verifiable independently across the layers it needs. Describe the outcome and acceptance criteria, not a layer-by-layer implementation list. Put implementation steps in the Issue's checklist. Declare a blocking edge only when another Issue must finish before this one can start.
 
-## Reading and closure
+## Scope and closure
 
 Resolve targets from the request or conversation. For a selected sub-issue, read its Requirement parent. Search when necessary; clarify meaningful ambiguity before writing. Keep Requirements separate.
 
@@ -29,15 +31,20 @@ Use the team's workflow statuses to identify closed Issues. Default discovery, p
 
 Closure ends attention to that work. Historical TODOs, unresolved questions, or missing verification evidence in a closed Issue do not become reminders, active gaps, or replacement Issues without an explicit user request.
 
-## Incremental context
+## Reading incremental context
 
-Descriptions and Handoff are baselines. Explicit confirmations in comments apply before Digest; proposals and linked sources do not become decisions merely by being recorded. Distinguish agreed intent, observed implementation, and unresolved interpretation. Digest consolidates confirmed changes into their owning records, keeping comments as history.
+Use the connected Linear MCP and its live schemas. Start with the current baseline for the selected work.
 
-For each Issue, read comments newer than its Digest watermark, or all comments when absent. Consult older comments only for historical provenance or raw evidence.
+1. Pass the timestamp from each Issue's `Digest watermark: <ISO timestamp>` footer as `dateRange.from` to `QueryIssueActivity`, omitting the range when absent. Paginate through all returned pages. The boundary is inclusive, so check which entries at that time the baseline already covers.
+2. Read the activity in context. Check the current description for edits and the current fields for status or relationship changes. The previous Digest's own description and watermark write also appears after the watermark; verify from the current baseline whether anything else changed.
+3. Use `RetrieveEntities` to check reply timestamps across all comment pages, even on older threads, since the Timeline can omit replies. Fetch the bodies of new replies and any relevant comments truncated in the Timeline.
+4. Apply explicit confirmations immediately. Distinguish decisions, proposals, observations, and open questions. A status change alone does not establish agreement with a proposal.
 
-When Digest incorporates comments, add or update the `Digest watermark: <ISO timestamp> (<commentId>)` footer at the end of that Issue's description using the latest incorporated comment. Advance the watermark only through comments actually reviewed.
+## Recording evidence
 
-Keep progress history in comments, not in the Issue description. Append an update on the owning Issue when it enables a handoff, reports a new, changed, or resolved blocker, or adds evidence affecting Review or acceptance. Record what changed, link the evidence, and state the next action and owner when relevant. A commit or status change alone needs no comment.
+Append comments by default. Edit an existing comment only when requested. Use a new comment or reply for substantive corrections so the next Recall can find them.
+
+Record progress in a comment on the owning Issue when it enables a handoff, reports a new, changed, or resolved blocker, or adds evidence affecting Review or acceptance. Record what changed, link the evidence, and state the next action and owner when relevant. A commit or status change alone needs no comment.
 
 Keep local evidence local when requested. Record a base directory for relative paths and useful provenance: source identity, speakers/timestamps, commits, and observation dates. Current source establishes current implementation; historical checks establish only what they checked.
 

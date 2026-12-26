@@ -1,15 +1,14 @@
 ---
 name: linear-triage
-description: Route incoming Linear context into comments and independently trackable Issues without executing the work.
+description: Capture incoming ideas, decisions, observations, and evidence in Linear comments and route distinct outcomes to Issues.
 ---
 
 # Linear Triage
 
-On every invocation, read the shared [Linear Requirement workflow](../linear-recall/references/workflow.md) in full before proceeding, and follow it throughout.
+On every invocation, read and follow the shared [Linear Requirement workflow](../linear-recall/references/workflow.md).
 
-1. Read the Requirement's Handoff, relevant descriptions, scoped comments, and supplied sources. Clarify the objective, scope, and acceptance criteria; ask about unresolved judgments that change the intended outcome.
-2. Route increments to existing open work where possible. Create a sub-issue only for a distinct outcome; a conversation may resolve a question without creating work.
-3. Organize relationships within the requested scope. Investigate unclear ownership; ask when the target remains ambiguous or a move would exceed the user's request.
-4. Append unrecorded increments as comments, distinguishing observations, proposals, confirmations, and open questions, and link supporting material.
+1. Use the Handoff, relevant Issue baselines, incremental context, and supplied sources to find where the information belongs.
+2. Reuse existing open work. Create a sub-issue only for a distinct outcome with clear scope and acceptance criteria. Ask when ambiguity changes the intended outcome. Organize relationships within the requested scope.
+3. Append new information to the owning Issue or reply to the relevant thread. Capture tentative ideas, failed attempts, and open questions as such. Link supporting evidence. Use the parent discussion for intake whose owner is still unclear.
 
-Report affected Issues, clarified understanding, and remaining decisions.
+Report affected Issues and remaining decisions. Leave consolidation and watermark changes to Digest.

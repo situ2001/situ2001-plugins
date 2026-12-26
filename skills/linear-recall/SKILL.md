@@ -1,16 +1,13 @@
 ---
 name: linear-recall
-description: Read Linear Requirement context and scoped work, including confirmed decisions not yet consolidated.
+description: Recover current Linear context from Issue descriptions, the Handoff, and activity since the last Digest.
 ---
 
 # Linear Recall
 
-On every invocation, read the shared [Linear Requirement workflow](references/workflow.md) in full before proceeding, and follow it throughout.
+On every invocation, read and follow the shared [Linear Requirement workflow](references/workflow.md).
 
-1. On initial continuation, read the Requirement parent description and complete Handoff. Include parent discussion when relevant, especially intake not yet assigned to a sub-issue.
-2. Match discovery to the question:
-   - **Overview:** list open sub-issues as navigation without inferring decisions or progress from the index.
-   - **Selected Issue:** read it directly; leave siblings unopened unless needed.
-   - **Topic:** use the open sub-issue index or search to find matching Issues, then read their descriptions.
-3. Read scoped comments when continuing work or answering questions about current requirements, decisions, progress, or results. Skip comments for questions about the recorded description alone.
-4. Combine the baseline with confirmed increments. Cite relevant records and explain material conflicts or unresolved judgments. Stop when the question is answered.
+1. Scope the read to the question. For an overview, use open sub-issues as an index. For a selected Issue, open it directly. For a topic, search or use the index to find relevant Issues.
+2. When resuming work, read the Requirement parent description and complete Handoff. Include parent activity for relevant intake that has yet to reach a sub-issue.
+3. Read the selected descriptions and incremental context. For a question about the recorded description alone, stop at the description.
+4. Explain the current state, what changed, and any material conflicts or open decisions. Cite the relevant records. Leave the baseline and watermarks unchanged.
